@@ -613,6 +613,7 @@
     .start-scene .how { position: absolute; left: var(--sx); bottom: var(--sy); margin: 0; color: #b9c3dc; text-align: left; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s; }
     .start-scene.on .how { opacity: 1; }
     .start-scene .ctl { display: inline-flex; align-items: center; gap: .25em; margin: .2em 0 .35em; vertical-align: middle; }
+    .start-scene .dot { display: none; } .start-scene.tall .dot { display: inline; }
     .start-scene.tall .when { margin-right: .7em; vertical-align: middle; }
     .start-scene .ctl svg { height: 2.1667em; width: 2em; } .start-scene .ctl i { width: .5em; }
     .start-scene .corner { position: absolute; right: 12px; bottom: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; opacity: 0; pointer-events: none; transition: opacity .2s; }
@@ -766,7 +767,7 @@
       <h1>울프맨 더그</h1>
       <button id="btnStartManual" type="button" aria-label="시작하기"></button>
       <button id="btnStartAuto" type="button" hidden>오토모드로 바로 시작</button>
-      <p class="how"><span class="when">타이밍 맞춰서</span><br class="gap" /><span class="ctl" role="img" aria-label="조작: A와 D, 왼쪽과 오른쪽 화살표 키, 화면 좌우 터치"><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M4 3h4v1h1v5H7V7H5v2H3V4h1zM5 4v1h2V4z"/></svg><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M3 3h5v1h1v4H8v1H3zM5 5v2h2V5z"/></svg><i></i><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M5 3h1v2h4v2H6v2H5V8H4V7H3V5h1V4h1z"/></svg><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M6 3h1v1h1v1h1v2H8v1H7v1H6V7H2V5h4z"/></svg><i></i>터치</span><br />자동 위치추적 공격</p>
+      <p class="how"><span class="when">타이밍 맞춰서</span><br class="gap" /><span class="ctl" role="img" aria-label="조작: A와 D, 왼쪽과 오른쪽 화살표 키, 화면 좌우 터치"><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M4 3h4v1h1v5H7V7H5v2H3V4h1zM5 4v1h2V4z"/></svg><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M3 3h5v1h1v4H8v1H3zM5 5v2h2V5z"/></svg><i></i><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M5 3h1v2h4v2H6v2H5V8H4V7H3V5h1V4h1z"/></svg><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M6 3h1v1h1v1h1v2H8v1H7v1H6V7H2V5h4z"/></svg><i></i>터치</span><br />자동 위치추적 공격<br class="gap" /><span class="dot">. </span>헛스윙시 딜레이 있어요</p>
       <div class="corner">
         <div class="vol-slot" hidden></div>
         <div class="tools">
@@ -3219,7 +3220,8 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
       const RANK_STORE = (() => {   // 파이어베이스: 익명 로그인 + Firestore를 REST로만 부름 (SDK 없이)
           const CFG = { projectId: 'wolfman-doug', apiKey: 'AIzaSyAnRV0Dh0MgCEJ9XfXpuAMP_As77IrwliA' };
           const AUTH = CFG.authUrl || 'https://identitytoolkit.googleapis.com/v1', TOKEN = CFG.tokenUrl || 'https://securetoken.googleapis.com/v1', ROOT = `projects/${CFG.projectId}/databases/(default)/documents`, DB = (CFG.dbUrl || 'https://firestore.googleapis.com/v1') + '/' + ROOT;
-          const KEY = 'wolfman_doug_player_v1';               // 이 기기의 익명 계정. 지우면 다른 사람이 됨
+          const SINCE = Date.parse('2026-12-23T17:14:30Z');   // 이 시각 뒤에 올린 기록만 보여줌
+          const KEY = 'wolfman_doug_player_v2';               // 이 기기의 익명 계정. 지우면 다른 사람이 됨
           let who = null, token = '', until = 0;
           try { who = JSON.parse(localStorage.getItem(KEY)); } catch (err) {}
           async function call(url, body, head = {}) {
@@ -3246,13 +3248,15 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
           return {
             async load(score) {
               const [list, mine] = await Promise.all([
-                call(DB + ':runQuery', { structuredQuery: { from, orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: 10 } }),
+                call(DB + ':runQuery', { structuredQuery: { from, orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: 25 } }),
                 who ? call(`${DB}/scores/${who.uid}`).then(read, (err) => { if (err.status === 404) return null; throw err; }) : null
               ]);
-              const top = list.filter((r) => r.document).map((r) => read(r.document)), at = mine ? top.findIndex((r) => r.uid === mine.uid) : -1;
+              const docs = list.filter((r) => r.document).map((r) => r.document), fresh = (d) => Date.parse(d.fields.at.timestampValue) >= SINCE;
+              const old = docs.filter((d) => !fresh(d)).map(read), top = docs.filter(fresh).map(read).slice(0, 10), over = async (s) => await above(s) - old.filter((r) => r.score > s).length;
+              const at = mine ? top.findIndex((r) => r.uid === mine.uid) : -1;
               if (at >= 0) top[at].me = 1;
-              const next = score > (mine ? mine.score : 0) ? (top.length < 10 || score > top[9].score ? top.filter((r) => r.score > score).length : await above(score)) + 1 : 0;
-              return { top, mine: mine && { ...mine, me: 1, rank: at >= 0 ? at + 1 : Math.max(11, await above(mine.score) + 1) }, next };
+              const next = score > (mine ? mine.score : 0) ? (top.length < 10 || score > top[9].score ? top.filter((r) => r.score > score).length : await over(score)) + 1 : 0;
+              return { top, mine: mine && { ...mine, me: 1, rank: at >= 0 ? at + 1 : Math.max(11, await over(mine.score) + 1) }, next };
             },
             async submit({ nick, score, combo }) {
               await login();
