@@ -612,7 +612,8 @@
     .start-scene #btnStartManual { position: absolute; }
     .start-scene .how { position: absolute; left: var(--sx); bottom: var(--sy); margin: 0; color: #b9c3dc; text-align: left; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s; }
     .start-scene.on .how { opacity: 1; }
-    .start-scene .ctl { display: inline-flex; align-items: center; gap: .25em; margin-top: .35em; vertical-align: top; }
+    .start-scene .ctl { display: inline-flex; align-items: center; gap: .25em; margin: .2em 0 .35em; vertical-align: middle; }
+    .start-scene.tall .when { margin-right: .7em; vertical-align: middle; }
     .start-scene .ctl svg { height: 2.1667em; width: 2em; } .start-scene .ctl i { width: .5em; }
     .start-scene .corner { position: absolute; right: 12px; bottom: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; opacity: 0; pointer-events: none; transition: opacity .2s; }
     .start-scene.on .corner { opacity: 1; pointer-events: auto; }
@@ -765,7 +766,7 @@
       <h1>울프맨 더그</h1>
       <button id="btnStartManual" type="button" aria-label="시작하기"></button>
       <button id="btnStartAuto" type="button" hidden>오토모드로 바로 시작</button>
-      <p class="how">노랗게 켜진 쪽을 때리세요.<br class="gap" /> 헛스윙하면 딜레이가 있어요.<br /><span class="ctl" role="img" aria-label="조작: A와 D, 왼쪽과 오른쪽 화살표 키, 화면 좌우 터치"><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M4 3h4v1h1v5H7V7H5v2H3V4h1zM5 4v1h2V4z"/></svg><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M3 3h5v1h1v4H8v1H3zM5 5v2h2V5z"/></svg><i></i><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M5 3h1v2h4v2H6v2H5V8H4V7H3V5h1V4h1z"/></svg><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M6 3h1v1h1v1h1v2H8v1H7v1H6V7H2V5h4z"/></svg><i></i>터치</span></p>
+      <p class="how"><span class="when">타이밍 맞춰서</span><br class="gap" /><span class="ctl" role="img" aria-label="조작: A와 D, 왼쪽과 오른쪽 화살표 키, 화면 좌우 터치"><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M4 3h4v1h1v5H7V7H5v2H3V4h1zM5 4v1h2V4z"/></svg><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M3 3h5v1h1v4H8v1H3zM5 5v2h2V5z"/></svg><i></i><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M5 3h1v2h4v2H6v2H5V8H4V7H3V5h1V4h1z"/></svg><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M6 3h1v1h1v1h1v2H8v1H7v1H6V7H2V5h4z"/></svg><i></i>터치</span><br />자동 위치추적 공격</p>
       <div class="corner">
         <div class="vol-slot" hidden></div>
         <div class="tools">
@@ -930,7 +931,7 @@
         ENDLESS: { SPAWN_MS: -0.10, RUSH: 0.12, WINDUP: -0.10 },   // 둘째 뒤로 KO 40마다 이 비율만큼 더 (줄어드는 값은 0에 닿지 않음)
         INVULN_MS: 650,
         CAMERA_LERP: 0.14,
-        STORAGE_KEY: 'wolfman_doug_best_v1'
+        STORAGE_KEY: 'wolfman_doug_best_v2'
       };
 
       // 타격감 실시간 튜닝 객체 (6개 슬라이더와 1:1 연결)
@@ -2181,7 +2182,7 @@
       let score = 0;
       let combo = 0;
       let maxCombo = 0;
-      const COMBO_KEY = 'wolfman_doug_best_combo_v1';
+      const COMBO_KEY = 'wolfman_doug_best_combo_v2';
       let bestCombo = 0, comboToBeat = 0;                          // comboToBeat: 이번 판을 시작할 때의 최고 콤보
       try { bestCombo = Number(localStorage.getItem(COMBO_KEY)) || 0; } catch (err) {}
       let koCount = 0;
