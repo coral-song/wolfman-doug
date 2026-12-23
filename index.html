@@ -2037,6 +2037,13 @@
       })();
 
       // 라이프를 다 잃은 순간: 맞고 휘청 → 비틀비틀 → 무릎 꿇음 → 앞으로 고꾸라짐 → 불이 꺼짐 → 게임오버
+      const still = matchMedia('(prefers-reduced-motion: reduce)');
+      const jolty = () => (still.matches ? 0.2 : 1);               // 흔들림과 번쩍임의 세기. 윈도우의 애니메이션 효과를 끄면 약해짐
+      // 연타하던 손이 장면을 넘기지 않게, 앞의 누름과 0.4초 넘게 떨어진 누름만 넘기기로 침
+      let lastPress = -1e9, calmPress = false;
+      const notePress = () => { const now = performance.now(); calmPress = now - lastPress >= 400; lastPress = now; };
+      addEventListener('pointerdown', notePress, true);
+      addEventListener('keydown', (e) => { if (!e.repeat) notePress(); }, true);
       const DOWN = (() => {
         const KNEEL = 1950, LAND = 3140, DARK = 3640, END = 4000;    // ms
         const CW = 128, CH = 96, FOOT_X = 48, GROUND = 91;          // 전용 시트 한 칸과 발 자리
@@ -2048,8 +2055,8 @@
           const g = white.getContext('2d');
           g.drawImage(sheet, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, CW, CH);
         };
-        let t = 0, stage = 0, cut = 0, tap = 0;
-        const SKIP_FROM = 1000, PAUSE = 400;                        // 누르면 넘어감. 처음 1초와, 때리던 연타가 0.4초 멎기 전까지는 무시
+        let t = 0, stage = 0, cut = 0;
+        const SKIP_FROM = LAND + 130;                               // 바닥에 완전히 누운 다음부터 누르면 넘어감
         const part = (a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
         const snap = (v) => Math.round(v / 2) * 2;
         function dust(ctx, x, y, at, spread, n) {                  // 양옆으로 퍼지는 도트 먼지
@@ -2062,11 +2069,10 @@
           }
         }
         return {
-          start() { MUSIC.stop(); gameState = 'down'; t = 0; stage = 0; cut = 0; tap = 0; document.activeElement?.blur?.(); },   // 시작 버튼에 남은 포커스를 풀어 스페이스가 재시작이 되지 않게
+          start() { MUSIC.stop(); gameState = 'down'; t = 0; stage = 0; cut = 0; document.activeElement?.blur?.(); },   // 시작 버튼에 남은 포커스를 풀어 스페이스가 재시작이 되지 않게
           skip() {
             if (gameState !== 'down' || cut) return;
-            const calm = t - tap >= PAUSE; tap = t;
-            if (t >= SKIP_FROM && calm) cut = t;
+            if (t >= SKIP_FROM && calmPress) cut = t;
           },
           update(ms) {
             t += ms;
@@ -2078,8 +2084,8 @@
             shakeVelY += (-260 * shakeOffsetY - 22 * shakeVelY) * dt; shakeOffsetY += shakeVelY * dt;
             shakeVelX += (-260 * shakeOffsetX - 22 * shakeVelX) * dt; shakeOffsetX += shakeVelX * dt;
             camZoom += (1 - camZoom) * Math.min(1, dt * 18);
-            if (stage === 0 && t >= KNEEL) { stage = 1; shakeOffsetY += 3; AUDIO.playBounce(); }
-            if (stage === 1 && t >= LAND) { stage = 2; shakeOffsetY += 7; AUDIO.playThud(); }
+            if (stage === 0 && t >= KNEEL) { stage = 1; shakeOffsetY += 3 * jolty(); AUDIO.playBounce(); }
+            if (stage === 1 && t >= LAND) { stage = 2; shakeOffsetY += 7 * jolty(); AUDIO.playThud(); }
             if (t >= END || (cut && t >= cut + 260)) triggerGameOver();
           },
           draw(ctx, w, h) {                                        // 쓰러진 뒤 주위가 어두워지고 더그만 밝게 남음
@@ -2107,7 +2113,7 @@
         };
       })();
       addEventListener('pointerdown', (e) => { if (!(e.target.closest && e.target.closest('button, input'))) DOWN.skip(); }, true);
-      addEventListener('keydown', (e) => { if (!e.repeat && !e.target.matches?.('input') && ['Space', 'Enter', 'Escape', 'ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) DOWN.skip(); }, true);
+      addEventListener('keydown', (e) => { if (!e.repeat && !e.target.matches?.('input') && ['Space', 'Enter', 'Escape'].includes(e.code)) DOWN.skip(); }, true);
 
       // === 게임오버 트레이딩 카드 (도트 단위로 그린 뒤 정수배로 키움) ===
       const CARDS = (() => {
@@ -2512,7 +2518,7 @@ function drawChampion(g, W, H, cx, cy, v, t, tilt) {
   const jolt = t > CUE.shut && t < CUE.shut + 0.25 ? 1 - seg(t, CUE.shut, CUE.shut + 0.25) : 0, PEEK = 0.25;
   const wait = easeOut(seg(t, CUE.peek, CUE.peek + 0.22)) * PEEK + (t < CUE.bite ? Math.sin(t * 60) * 0.006 : 0) - Math.sin(seg(t, CUE.bite - 0.14, CUE.bite + 0.02) * Math.PI) * 0.06;   // 물기 직전에 살짝 물러남
   const shut = t < CUE.bite ? wait : wait + (1 - wait) * easeIn(seg(t, CUE.bite, CUE.shut));
-  g.save(); g.translate(Math.round(Math.sin(t * 95) * 4 * jolt), Math.round(Math.cos(t * 80) * 5 * jolt)); jaws(g, W, H, t < CUE.shut ? shut : 1 - easeIn(open)); g.restore();
+  g.save(); g.translate(Math.round(Math.sin(t * 95) * 4 * jolt * jolty()), Math.round(Math.cos(t * 80) * 5 * jolt * jolty())); jaws(g, W, H, t < CUE.shut ? shut : 1 - easeIn(open)); g.restore();
   if (jolt > 0) for (let i = 0; i < 30; i++) R(g, i % 3 ? '#ffe08a' : '#ffffff', hash(i, 81) * W + (hash(i, 82) - 0.5) * 40 * (1 - jolt), H / 2 + (hash(i, 83) - 0.5) * 120 * (1 - jolt), 2, i % 2 ? 1 : 2);
   const s = (t - CUE.shut - 0.06) / 0.3; if (s > 0 && s < 1) [[0.2, 0.42, 0], [0.5, 0.56, 0.2], [0.78, 0.4, 0.4]].forEach(([a, b, o]) => star(g, W * a, H * b, Math.sin(clamp((s - o) / 0.6) * Math.PI) * 10, '#fff6d8'));
 }
@@ -2521,9 +2527,9 @@ function drawStage(g, W, H, cx, cy, v, t, tilt, x = null) {     // x: 챔피언 
   const wide = W > H * 1.3, near = wide ? Math.max(1, Math.floor(H * PX / 162) / PX) : 1;   // 가로 화면은 귀부터 나시 늑대까지 꽉 차게. 카메라는 움직이지 않음
   const go = seg(t, TT.shrink, TT.land), e = easeIn(go) * 0.4 + go * 0.6, landed = t >= TT.land;
   arena(g, W, H, t, easeIn(seg(t, TT.shrink, TT.land + 0.1)));
-  let dx = 0, dy = 0; const s = 1 - seg(t, TT.land, TT.land + 0.35);
+  let dx = 0, dy = 0; const s = (1 - seg(t, TT.land, TT.land + 0.35)) * jolty();
   if (landed && s > 0) { dx = Math.round(Math.sin(t * 95) * 3 * s); dy = Math.round(Math.cos(t * 80) * 4 * s); }
-  for (const b of BELL) { const k = 1 - seg(st - b, 0.08, 0.26); if (st > b + 0.08 && k > 0) { dx += Math.round(Math.sin(t * 95) * 2 * k); dy += Math.round(Math.cos(t * 80) * 2.4 * k); } }
+  for (const b of BELL) { const k = (1 - seg(st - b, 0.08, 0.26)) * jolty(); if (st > b + 0.08 && k > 0) { dx += Math.round(Math.sin(t * 95) * 2 * k); dy += Math.round(Math.cos(t * 80) * 2.4 * k); } }
   if (landed) {
     const hop = -Math.round(Math.sin(seg(t, TT.land, TT.land + 0.2) * Math.PI) * 3);
     composeCard(v, t - TT.land, { pose: 1, hop, scan: 1, draw: easeOut(seg(t, TT.shrink, TT.land + 0.25)), on: true, split: 0, tilt, st, ...(x && x.champ ? x : null) });
@@ -2534,8 +2540,8 @@ function drawStage(g, W, H, cx, cy, v, t, tilt, x = null) {     // x: 챔피언 
     const beat = Math.floor(t / 0.1) % 2, k = step([[0, 0], [0.28, 1], [0.38, 2], [0.5, beat ? 2 : 3], [TT.rip, 10], [TT.rip + 0.06, 11], [TT.rip + 0.12, 4], [TT.rip + 0.18, 12], [TT.rip + 0.24, 5], [TT.rip + 0.3, 13], [TT.rip + 0.36, 6], [TT.rip + 0.4, beat ? 6 : 7], [TT.rip + 0.75, 7], [TT.rip + 0.85, 8], [TT.shrink, 9]]);
     const f = t < TT.rip ? 0 : 1, y0 = wide ? 0 : Math.max(H - 238, 4), big = near * 2;
     let x0 = Math.round(W / 2) - 179 * near;
-    if (t > 0.45 && t < TT.rip) x0 += Math.round(Math.sin(t * 75) * (0.6 + seg(t, 0.45, TT.rip) * 1.6));                          // 힘을 주며 부르르 (좌우로만)
-    if (f > 0) x0 += Math.round(Math.sin(t * 88) * 4 * (1 - seg(t, TT.rip, TT.rip + 0.3)));
+    if (t > 0.45 && t < TT.rip) x0 += Math.round(Math.sin(t * 75) * (0.6 + seg(t, 0.45, TT.rip) * 1.6) * jolty());                          // 힘을 주며 부르르 (좌우로만)
+    if (f > 0) x0 += Math.round(Math.sin(t * 88) * 4 * (1 - seg(t, TT.rip, TT.rip + 0.3)) * jolty());
     // 더그와 카드는 한 덩어리: 카드가 먼저 아래에서 올라와 바지 밑을 가리고, 그 다음 같이 작아짐
     const c = big + (1 - big) * e, gx = x0 + BLEED.x * big + (cx - CW / 2 - x0 - BLEED.x * big) * e, gy = y0 + BLEED.y * big + (cy - CH / 2 - y0 - BLEED.y * big) * e;
     const drop = Math.round((1 - easeOut(seg(t, TT.rise, TT.rise + 0.24))) * (H * 1.15 - Math.min(0, gy - 12 * c))), up = t > TT.rise && !(x && x.hold);
@@ -2551,7 +2557,7 @@ function drawStage(g, W, H, cx, cy, v, t, tilt, x = null) {     // x: 챔피언 
     if (t < TT.land + 0.7) for (let i = 0; i < 26; i++) { const p = seg(t, TT.land, TT.land + 0.3 + hash(i) * 0.4); if (p >= 1) continue; const d = i % 2 ? 1 : -1, n = Math.round((1 - p) * (2 + hash(i, 3) * 4)); R(g, ['#ddd3bf', '#a89c98', '#6d6d86'][i % 3], cx + d * (54 + easeOut(p) * (12 + hash(i, 1) * 34)), cy + 80 - Math.sin(p * Math.PI) * hash(i, 2) * 26, n, n); }
   }
   if (t > SKIP_FROM - 0.2 && !landed) { const w = Math.ceil(SKIP.width / 2), h = Math.ceil(SKIP.height / 2); R(g, 'rgba(11,10,22,.72)', W - w - 9, 3, w + 6, h + 6); half(g, SKIP, W - w - 6, 6); }
-  for (const b of BELL) { const n = Math.floor((st - b - 0.1) * 30 + 0.01); if (landed && n >= 0 && n < 4) { g.globalAlpha = FLASH[n] * 0.7; R(g, '#ffe9b0', 0, 0, W, H); g.globalAlpha = 1; } }
+  for (const b of BELL) { const n = Math.floor((st - b - 0.1) * 30 + 0.01); if (landed && n >= 0 && n < 4) { g.globalAlpha = FLASH[n] * 0.7 * jolty(); R(g, '#ffe9b0', 0, 0, W, H); g.globalAlpha = 1; } }
   if (t > TT.land) { if (wide) { const l = cx + CW / 2, z = L.titleZ; drawTitle(g, Math.round(l + (W - l - L.title.width * z) / 2), L.titleY ?? Math.round(H / 2 - 10 * z), st, z); if (BD) drawBoard(g, BD, L.boardX, L.boardY, Math.min(st - 0.95, st - 0.95 - boardFrom)); } else drawTitle(g, Math.round(cx - L.title.width / 2), Math.round(cy - 82 - 12 - 26), st); }
 }
 // ── 순위표: 가로 화면은 카드 오른쪽, 세로 화면은 '순위 보기' 창에 그림 ──
@@ -2638,7 +2644,6 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
       let bdata = null, boardFrom = 0, sheetView = null;
       function drawView() { const v = sheetView; if (!v || !v.cv.isConnected) return; const q = v.cv.getContext('2d'); q.setTransform(v.px, 0, 0, v.px, 0, 0); q.imageSmoothingEnabled = false; q.clearRect(0, 0, v.b.w, v.b.h); drawBoard(q, v.b, 0, 0, v.time()); }
       let END = TT.land + 1.2, READY = END + 0.25;               // READY: 버튼이 나오는 때. 건너뛴 손이 바로 REMATCH를 누르지 않게 조금 늦춤
-      const still = matchMedia('(prefers-reduced-motion: reduce)');
       const cv = document.createElement('canvas'), g = cv.getContext('2d');
       // 도트 버튼: 위는 밝은 줄, 아래는 두툼한 턱. 눌리면 턱만큼 내려앉음. 글자는 반 도트로 찍음
       function button(label, font, tone, pressed) {
@@ -2694,8 +2699,8 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
       }
       function tick() {
         raf = requestAnimationFrame(tick);
-        const t = still.matches ? END + 3 : clock();
-        if (!ready && (still.matches ? clock() > SKIP_FROM : t >= READY)) { ready = true; gameOverOverlay.classList.add('ready'); }
+        const t = clock();
+        if (!ready && t >= READY) { ready = true; gameOverOverlay.classList.add('ready'); }
         const k = Math.floor(t * 30);
         if (k === last) return;
         last = k; frame(k / 30); drawView();
@@ -2704,8 +2709,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         cancelAnimationFrame(raf); hush(0.05);
         const late = L.champ ? LAND - TT.land : 0; END = TT.land + 1.2 + late; READY = END + 0.25;
         ready = false; boardFrom = 0; gameOverOverlay.classList.remove('ready'); last = -1; t0 = performance.now();
-        if (still.matches) sound('bell', 0, 0.42);
-        else {
+        {
           sound('crowd', 0, 1); sound('rip', TT.rip - 0.02, 0.22); sound('howl', TT.rip + 0.05, 0.62); sound('slam', late ? CUE.shrink - 0.14 : TT.rise + 0.16, 0.25); sound('slam', TT.land + late, 0.4);
           for (const b of BELL) { sound('bell', TT.land + late + b, 0.42); sound('slam', TT.land + late + b + 0.05, 0.25); }
           if (late) { sound('slam', CUE.shut - 0.02, 0.6); sound('bell', CUE.shut, 0.3); sound('crowd', CUE.show, 0.9); sound('slam', CUE.show + 0.4, 0.3); }
@@ -2713,7 +2717,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         tick();
       }
       function skip() {
-        if (!raf || still.matches || clock() < SKIP_FROM || clock() >= END) return;
+        if (!raf || !calmPress || clock() < SKIP_FROM || clock() >= END) return;
         t0 = performance.now() - END * 1000; hush(0.5); sound('bell', 0, 0.42);
       }
       function stop() { cancelAnimationFrame(raf); raf = 0; ready = false; hush(0.15); }
@@ -3983,7 +3987,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         if (gameState === 'gameover') {
           if (!cardSheet.hidden) { if (e.code === 'Escape') closeSheet(); return; }
           if (RANK.modal()) { if (e.code === 'Escape') RANK.close(); return; }
-          if (!GO.isReady()) { if (['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); GO.skip(); } return; }
+          if (!GO.isReady()) { if (['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); if (!e.repeat) GO.skip(); } return; }
           if (e.target === btnSaveCard || e.target.id === 'btnRank') return;
           if (e.code === 'Space' || e.code === 'Enter') {
             e.preventDefault();
