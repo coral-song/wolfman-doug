@@ -568,16 +568,22 @@
     .stage-tools button:hover, .stage-tools button:focus-visible { background: rgba(30,41,59,.95); color: #fff; }
     .rotate-hint { display: none; margin: 18px 16px 0; text-align: center; font-size: 12px; color: #cbd5e1; }
     /* 세로로 든 휴대폰: 버튼은 화면 아래로 빼고 글자를 줄임 */
-    @media (orientation: portrait) and (max-width: 700px) {
-      .rotate-hint { display: block; margin-top: 64px; }
-      .play .stage-wrap { overflow: visible; }
-      .stage-tools { bottom: -48px; }
-      .stage-tools button { height: 36px; }
-      .play #titleOverlay { padding: 20px 2cqw 4cqh; }
-      .play .sound-credit { top: 3px; right: 6px; }
-      .play .overlay-title { font-size: max(24px, 16cqh); font-size: max(24px, round(nearest, 16cqh, 12px)); }
-      .play .overlay-sub { font-size: 12px; line-height: 1.3; }
-    }
+    .tall .rotate-hint { display: block; margin-top: 64px; }
+    .tall.play .stage-wrap { overflow: visible; }
+    .tall .stage-tools { bottom: -48px; }
+    .tall .stage-tools button { height: 36px; }
+    .tall.play #titleOverlay { padding: 20px 2cqw 4cqh; }
+    .tall.play .sound-credit { top: 3px; right: 6px; }
+    .tall.play .overlay-title { font-size: max(24px, 16cqh); font-size: max(24px, round(nearest, 16cqh, 12px)); }
+    .tall.play .overlay-sub { font-size: 12px; line-height: 1.3; }
+
+    .tall .stage-tools button { padding: 0 1em; }
+    #toolTurn[hidden] { display: none; }
+    /* 고른 모드와 휴대폰 방향이 다르면 화면을 통째로 돌림. 닉네임 창은 키보드와 방향이 맞아야 해서 돌리지 않음 */
+    body.turned .app-shell, body.turned #rankSheet, body.turned #cardSheet { position: fixed; inset: auto; left: 50%; top: 50%; box-sizing: border-box;
+      width: 100vh; width: 100dvh; height: 100vw; transform: translate(-50%, -50%) rotate(var(--turn)); }
+    body.turned .app-shell { justify-content: center; }
+    body.turned .stage-wrap { width: min(100vh, 177.778vw); width: min(100dvh, 177.778vw); }
 
     /* 음악 크기 */
     #musicVol { position: relative; z-index: 12; -webkit-tap-highlight-color: transparent; flex: none; width: 250px; aspect-ratio: 114 / 20; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -594,10 +600,8 @@
     #musicVol .pick { left: 31.4%; width: 50.8%; }
     #musicVol .up { left: 82.2%; width: 17.8%; }
     #musicVol button:focus-visible { outline: 2px solid #f2b63c; outline-offset: -2px; }
-    @media (orientation: portrait) and (max-width: 700px) {
-      .play #stageWrap > #musicVol { top: calc(100% + 60px); }
-      .play .rotate-hint { margin-top: 124px; }
-    }
+    .tall.play #stageWrap > #musicVol { top: calc(100% + 60px); }
+    .tall.play .rotate-hint { margin-top: 124px; }
 
     /* 일시정지 */
     @font-face { font-family: PauseTitle; src: url(data:font/woff2;base64,d09GMgABAAAAAAUAABAAAAAACaAAAASpAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGxAcIAZgADQIKgmFVBEICoRshDIBNgIkAxALCgAEIAWDGgcgDAcbRggAjtMV90jSJGvwwH+n/bmZSZFUnm73pmCwRNpgoULz4IWVPuprxbu+j+YgDG+FkmkZpgmd4dPv5+rEovh1K3VLK32l/DcTT+5AUwmZhYpbFE14BnO2IpipPiyWmLOKdL97LALwkEYGAGzPWUoZIhqf2E4KJoDjAACm68e4FjfwHM+B6C2PZDxiWjLwC4R/k/lEHqQv/Q3pDOFvQ/KkH8O1xmizStaiagPIw0DIBBMJN+FC1X8++r7OpnmxyvZ5FBOkjAGss1376y8wxwKA0wriP7gOguKfoFKbu08IcbWthbNVRXudSDUuviighF/K2MyoEpcElMuvRL0voAy/jCujKt7aXWHLhEyMuyIh43LGpVcos0oGxltNTdghqWjrmVLR3j4Vtq0rc6ptDwsoMxXS1CdssshZSZCzAHP8F1Bu/4S7G9XN3S3dakPUUuGobfl8MqYebO5WD0Ytn20HVNI8gexeO7NoxrDkdFJ9QKVkkbe13LClsC+h8Vf41IYWsxIVdufx4JJaAK5wlTKqYlpsaLYGN1T4LNJX+I49bMtnRwMq1T+hrTsWZYjoAY1nkuY16zUI3kUq+wKNFwFNml8J+vpr0rFKTQZWq8nEsposBDTZfjPU10STgznSYLYaLNTk4g0QCMchEwATgBTAALaC22D91x8BAoFICrZc3OU1Pe6uN95ou+XwHXeIjbcf2ufxJPYcuBU8YuMbL7zh9fa8dt9rsOHdeaT2xVcnppM2+8SrI/LyD/Z6rf3WByv3nD591pN4+uHXhfBuyL/t4JkzhfvP1RzeXbIrvs/jEd6emv01t9xxx+0FN589e1ofyfx1e3pu6hE37c3fe1fV3qNB/+TV2w4uCQwrvTk2YNPCc//PeGteYdb9U5/NGpL9bsfzWUXz/FVWODNsVXVVhS3HCldlljX+++WybWtm/Tdo2sGL3+ifl3PFvs6Oww9WnTf+jRc+/m7Wmy+/WFz5z48l4cq8OdkXNt9g9fuwcX9p83NrX7l7aW3F9Irapa+k3/Vu5vP/4OyHfm9bWDQnv6Gi6Y7xBdW5hcqN2hPtj2aE3hoLoHka0FJj3RoRsu5CkDvKViIMokG6XmQxg3fF3RuYpDf06RuN8OP9pEM+hFLSgR4EwerLNMGQJiUkA2Ui/0VNPiuQ4eDys3B578JTOMvfvZt68n3ZOUNLKCKOuLF12oS6m95kk95wN37qLmPwRZYLA6mIQngRfISiUH7nkS/26YsABE3zzz/PXpw54rcUy/gS8NIf13wH8NHzf4Wd55xW4xrXXyAJFwACVnHFcQ/Yh0sgGC5juj4UjzZC4nMF4g9ZCEtxE/0BVu58XLifxHcLn0YQZqqnE/dMQRadPhcZfkyDASxhmkgOMN2U8CQziTI+/j0ZDBAQMd8CKy0y03QzLCHpRx/6MgRJuxmmkkTNJxlrpanmm0fSbJH5Zpnq8jhHo6Xy6DPMt8jiGEUrKaZ7bTbHpRbpS5A+dcqH06bRZNE7QK1tokBc51l08nF1mlpdM/OU1eknt/CpN19igWGECLHY5W9DsaC5FgvmdM0RfLJNpwsxRdxEBoMg5wz9EP2QGs2rAAA=) format('woff2'); unicode-range: U+31-33; }
@@ -608,7 +612,7 @@
     #pauseBtn:focus-visible { outline: 2px solid #f2b63c; outline-offset: -4px; }
     #pauseBtn .go, #pauseBtn.on .bars { display: none; }
     #pauseBtn.on .go { display: inline; }
-    @media (orientation: portrait) and (max-width: 700px) { #pauseBtn { top: -52px; right: 4px; width: 48px; } }
+    .tall #pauseBtn { top: -52px; right: 4px; width: 48px; }
     /* 게임오버 트레이딩 카드 */
     @font-face { font-family: GalmuriCard; src: url(data:font/woff2;base64,d09GMgABAAAAAAWIAAwAAAAAElAAAAU6AAJnKwAAAAAAAAAAAAAAAAAAAAAAAAAAG2YcIAZgAIFECpYMilgBNgIkA2QLPAAEIAWHDgcgG40Lo6J+MEoBFH+VwIMh/RlZFBpRDasqcIxaBV2WKawPocTwVdv3RDnknncLnr+C/979/t0nmQtvknwgdFxUbAHRAbmuClvjUIkaUaP7jub0U3YDyVcC/hRIIyeszFix0Z2qnlAjyiab/X/XGlEnGt/UmAqMRUmQxJOgkTjiccSDPvgPL3IqpQqc76dSqXQY33g+2cV3zC+eR7h+8/TUA9UkaCsIWmX10/lg316c//73a7/6HyqJT9OXEyXtvru8OX/3q+BJXDtDIlSGUMSkWumEznS8BHuZ7ogjjsVViglZSCvXpz9uBNwMG2It4A5SMUC3AJ0m1BapgICYAKQlA2TAzNC5o0MwgSsGEQaLIBSlEHBT7rTodXAc3xurEOfwF1wlK+vifv5bwtTGANFkKfxfcmbDeQTgbfajQk7yt+iEIEBcBkaIORIQQARDpASGyPwAa4BMa45NWFpWXgmppXP72Plz7veT9hUvZsm6YY6NS/59Vp97rzl6q2WfwscqFJzhfogJXbl/NsfYIiBpWsIhfbcRjkP4AvGGgNGyhmiPCRnFrsaIGN0hWp2tnZvqq0eGbOBqMiU4cp5vYq3VbTvtZLmesHosU8dQu3s6y3ZBiaspuFxNUiHVTtalUuUPqfXGlRSTsDLjUWoKBGsVpESJWUUSK3H3ZXXIKZbwCl1M8Ul1ffCql0yp0EzMw5XApexIo15Nb/CeEJFmpJy+RCh4lEXamnBNoFQmxsSSiqrW4mtJrp1nRQmPOubKcigwnVIoMbUeowI6GC0lIcxBAaFSs0SsXtm/Uz+59kYa5H3/8NijppdshQsxqzel99VDL329KnY3yR9UOkrRQR5ex0QvH0g4yZihxbqSHF/vhTJvY6EQQ9jVKzfSvQXOG3oAvQncOqkjKh8r44pWRVDjPFJar66OpObptc2u+uDBO/ma7QwnqWNxJ7cz8ti2x4WmZodnSvlKY2gpvp+NxsM4Qn7VIFCBLT90SsJgBYDKjMyyJHUEAWDIWqQS9uaLSluatSgqfC47Ioc+kS2TIpPV0KbGk2IYUVkCcEq0kkvER1IRIe/CADFpqWRcwFfY1pKaRbRO7looiWi76kap5vw4gAzJIe/Z3a4k4cm+ltM+0GSGafy/7rmoxXd/Ni/GKKEhL04WmmdUb31s4+vjZreFrPNKWh1/z+bfwnCIExKNmjf73C7/eU3FHKKwaKK9G35Vvi+vInXaZJyGLmh1vF0OxwRvcM+ES/wKIzpBnDnpndn1+zVS9WTQamAU01dybKGXIACBcFhNjz8yt85i/zbaD8C/4zsat/s/TVu9RYislv47jZTPEQIJ3Qe/MNwtjH7PsDsQFmMA4wze8GAnfZNkbrhXT4HpgBIsHACH9ftDnUYHeA4xXKasedDjG4+2PEw2Ia+8duK1qYR443Q6vGMlbzxZyu/kDLz4mst77LU173PZ3nk/VfszeTgZPXI/x+zsiSgLM3MMYDJiBjxc3MLs9PwefgCbmACkhS3axK4ueMDymXvrqSku6DAO63PMigbWNlhNuPFjAxk7a2MtEzOstQGKh4OPi1dUUwOWF+0Sb2e951JoCztbEDFPhBmjNLjI3DTpGbUxsDKRYUogBOqBALzcLiAnrycPq2sg5dV0DA31AEBzaWBQw6AMPFG1QUUGs5l6O3eH47p548DA8mkRTs4NQEdKZvSpF4wBTdnUwhsabBdrghFLumwMlmFjRoUZ84qqtjK8C9ftoRQU+k/FfaTrw9s1dh2ksWH0l+OwQ5n5LY9uqVdhXe4D) format('woff2'); }
     @font-face { font-family: BlackHanCard; src: url(data:font/woff2;base64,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) format('woff2'); }
@@ -739,6 +743,7 @@
       <div class="stage-tools">
         <button id="toolSound" type="button">소리 끄기</button>
         <button id="toolCrt" type="button">화면 줄무늬 끄기</button>
+        <button id="toolTurn" type="button" hidden>가로 모드</button>
         <button id="toolFull" type="button">전체 화면</button>
       </div>
     </main>
@@ -823,6 +828,49 @@
     (() => {
       'use strict';
 
+      // === 가로/세로 모드: 휴대폰을 돌리지 않아도 버튼으로 바꿈. 화면 크기와 터치 위치는 모두 여기를 거침 ===
+      const VIEW = (() => {
+        const KEY = 'wolfman_doug_view', touch = matchMedia('(pointer: coarse)').matches, body = document.body;
+        const shape = () => innerWidth > innerHeight ? 'land' : 'port';
+        let device = shape(), mode = null, turn = 0;              // mode: 버튼으로 고른 방향, turn: 화면을 돌린 각도(0, 90, -90)
+        try { if (touch && device === 'port' && localStorage.getItem(KEY) === 'land') mode = 'land'; } catch (err) {}
+        function save() {
+          try { if (mode === 'land') localStorage.setItem(KEY, mode); else localStorage.removeItem(KEY); } catch (err) {}
+        }
+        const w = () => turn ? innerHeight : innerWidth, h = () => turn ? innerWidth : innerHeight;
+        const layout = () => mode || device;
+        const small = () => h() >= w() && w() <= 700;             // 세로로 든 휴대폰 배치
+        function apply() {
+          const angle = screen.orientation ? screen.orientation.angle : window.orientation;
+          turn = layout() === device ? 0 : device === 'land' && angle !== 270 && angle !== -90 ? -90 : 90;
+          body.classList.toggle('turned', turn !== 0);
+          body.style.setProperty('--turn', turn + 'deg');
+          body.classList.toggle('tall', small());
+        }
+        addEventListener('resize', () => {
+          const now = shape(), typing = document.activeElement && document.activeElement.id === 'nickInput';   // 키보드가 올라와 납작해진 것은 돌린 게 아님
+          if (now !== device && !typing) { device = now; mode = null; save(); }   // 휴대폰을 실제로 돌리면 그 방향을 따름
+          apply();
+        });
+        document.getElementById('nickInput').addEventListener('blur', () => setTimeout(() => dispatchEvent(new Event('resize')), 500));   // 닉네임을 적는 동안 돌린 것도 반영
+        apply();
+        return {
+          touch, w, h, layout, small,
+          point: (x, y) => turn === 90 ? [y, innerWidth - x] : turn === -90 ? [innerHeight - y, x] : [x, y],
+          box(el) {                                               // 돌린 화면 기준의 자리와 크기
+            const r = el.getBoundingClientRect();
+            if (!turn) return { left: r.left, top: r.top, width: r.width, height: r.height };
+            return { left: turn === 90 ? r.top : innerHeight - r.bottom, top: turn === 90 ? innerWidth - r.right : r.left, width: r.height, height: r.width };
+          },
+          flip() {
+            const next = layout() === 'land' ? 'port' : 'land';
+            mode = next === device ? null : next;
+            save();
+            dispatchEvent(new Event('resize'));
+          }
+        };
+      })();
+
       /* =========================================================================
          1. CONFIG & 타격감 실시간 튜닝 파라미터
          ========================================================================= */
@@ -840,7 +888,7 @@
         Y_CONVERGE_DIST: 260,     // 이 X 거리 안부터 플레이어 Y로 시각적 수렴 (판정은 X축만)
         ENEMY_RECOVER_MS: 420,    // 공격 후 다음 선딜까지 휴식
         MAX_HP: 5,
-        WHIFF_PENALTY_MS: 600,    // 헛스윙 빈틈: 아무 쪽이나 난타하면 이 사이에 맞음
+        WHIFF_PENALTY_MS: 400,    // 헛스윙 빈틈: 아무 쪽이나 난타하면 이 사이에 맞음
         WHIFF_RUSH: 2.2,          // 헛스윙한 동안 사거리 안 적의 선딜이 이만큼 빨라짐
         CHASE_SHARE: 0.85,        // 플레이어가 한쪽으로 돌진한 거리 중 반대쪽 적이 뛰어서 따라붙는 비율
         CHASE_SPEED: 620,         // 따라붙는 속도 (px/s)
@@ -2267,7 +2315,6 @@
         const KEY = 'wolfman_doug_music_level', MAX = 5, PEEK_MS = 2500;
         const box = document.getElementById('musicVol'), pick = box.querySelector('.pick'), bars = [...box.querySelectorAll('.bar')];
         const stage = document.getElementById('stageWrap'), row = document.getElementById('titleOverlay').querySelector('.cta-row');
-        const tall = matchMedia('(orientation: portrait) and (max-width: 700px)');
         const friends = document.body.classList.contains('play');
         let level = 3, peek = 0, dragging = false;
         try { const v = localStorage.getItem(KEY); if (v !== null && /^[0-5]$/.test(v)) level = Number(v); } catch (err) {}
@@ -2294,7 +2341,7 @@
             peek = setTimeout(endPeek, PEEK_MS);
           }
         }
-        const at = (e) => { const r = pick.getBoundingClientRect(); return Math.max(0, Math.min(MAX, Math.ceil((e.clientX - r.left) / r.width * MAX))); };
+        const at = (e) => { const r = VIEW.box(pick); return Math.max(0, Math.min(MAX, Math.ceil((VIEW.point(e.clientX, e.clientY)[0] - r.left) / r.width * MAX))); };
         box.addEventListener('pointerdown', (e) => e.stopPropagation());   // 조절판을 눌러도 일시정지가 풀리거나 공격이 나가지 않게
         pick.addEventListener('pointerdown', (e) => { e.preventDefault(); dragging = true; try { pick.setPointerCapture(e.pointerId); } catch (err) {} set(Math.max(1, at(e))); });
         pick.addEventListener('pointermove', (e) => { if (dragging && at(e) !== level) set(at(e)); });
@@ -2311,7 +2358,7 @@
             const title = gameState === 'title', hide = !title && !PAUSE.on();
             if (box.hidden !== hide) { box.hidden = hide; dragging = false; }
             if (hide) { if (peek) { clearTimeout(peek); peek = 0; } return; }
-            const home = title && !(friends && tall.matches) ? row : stage;
+            const home = title && !(friends && VIEW.small()) ? row : stage;
             if (box.parentNode !== home) home.appendChild(box);
             box.classList.toggle('mute', !AUDIO.isEnabled());
           },
@@ -3080,15 +3127,15 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
       const stageWrap = document.getElementById('stageWrap');
       function layoutGameOver() {
         if (!goStats) return;
-        const stage = stageWrap.getBoundingClientRect(), play = document.body.classList.contains('play');
-        const tall = innerHeight > innerWidth * 1.1, full = tall || play;
+        const stage = VIEW.box(stageWrap), play = document.body.classList.contains('play');
+        const tall = VIEW.h() > VIEW.w() * 1.1, full = tall || play;
         const el = gameOverOverlay, row = el.querySelector('.cta-row');
         stageWrap.classList.toggle('go-full', play);
-        el.style.cssText = play ? `top:${-stage.top}px;left:${-stage.left}px;right:auto;bottom:auto;width:${innerWidth}px;height:${innerHeight}px`
+        el.style.cssText = play ? `top:${-stage.top}px;left:${-stage.left}px;right:auto;bottom:auto;width:${VIEW.w()}px;height:${VIEW.h()}px`
           : tall ? 'position:fixed;inset:0;z-index:50' : '';
         const tools = document.querySelector('.stage-tools');
         if (tools) tools.style.visibility = 'hidden';
-        const w = full ? innerWidth : stageWrap.clientWidth, h = full ? innerHeight : stageWrap.clientHeight, dpr = window.devicePixelRatio || 1;
+        const w = full ? VIEW.w() : stageWrap.clientWidth, h = full ? VIEW.h() : stageWrap.clientHeight, dpr = window.devicePixelRatio || 1;
         const bdot = Math.max(Math.ceil(44 / 26 * dpr), Math.floor((tall ? w / 190 : w / 360) * dpr)) / dpr;
         for (const b of el.querySelectorAll('.dot-btn canvas')) { b.style.width = b.width / 2 * bdot + 'px'; b.style.height = b.height / 2 * bdot + 'px'; }
         GO.layout(w, h, tall, row);
@@ -3193,7 +3240,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (err) {}
         const on = () => !!RANK_STORE;
         const can = () => !!run && run.score > 0 && !run.sent && data.state === 'ok' && run.score > (data.mine ? data.mine.score : 0);
-        const tall = () => innerHeight > innerWidth * 1.1;
+        const tall = () => VIEW.h() > VIEW.w() * 1.1;
         function paint() {                                     // 버튼 글자는 상태에 따라: 등록할 기록이 있으면 금색 '순위 등록'
           if (!on()) return;
           const reg = can(), show = reg || tall();
@@ -3216,7 +3263,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         function close() { form.hidden = true; sheet.hidden = true; input.blur(); }
         function fit() {
           if (sheet.hidden) return;
-          const d = window.devicePixelRatio || 1, px = Math.max(1, Math.floor(Math.min((innerWidth - 16) / 156, (innerHeight - 100) / 188) * d)), w = Math.min(190, Math.floor((innerWidth - 16) * d / px)), rh = Math.max(10, Math.min(14, Math.floor(((innerHeight - 110) * d / px - 23) / 11)));
+          const d = window.devicePixelRatio || 1, px = Math.max(1, Math.floor(Math.min((VIEW.w() - 16) / 156, (VIEW.h() - 100) / 188) * d)), w = Math.min(190, Math.floor((VIEW.w() - 16) * d / px)), rh = Math.max(10, Math.min(14, Math.floor(((VIEW.h() - 110) * d / px - 23) / 11)));
           GO.openView(view, w, rh, px, () => (performance.now() - opened) / 1000);
         }
         async function submit() {
@@ -4427,7 +4474,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
 
       function resizeCanvas() {
         // 실제 표시 크기에 맞춰 그려서 브라우저가 도트를 흐리게 확대하지 않게 함
-        const cssW = canvas.getBoundingClientRect().width || CONFIG.LOGICAL_W;
+        const cssW = VIEW.box(canvas).width || CONFIG.LOGICAL_W;
         const k = Math.max(1, Math.min(3, cssW * (window.devicePixelRatio || 1) / CONFIG.LOGICAL_W));
         canvas.width = Math.round(CONFIG.LOGICAL_W * k);
         canvas.height = Math.round(CONFIG.LOGICAL_H * k);
@@ -4619,8 +4666,8 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         if (gameState !== 'playing' || autoMode) return;
         e.preventDefault();
         AUDIO.unlock();
-        const rect = canvas.getBoundingClientRect();
-        const relX = e.clientX - rect.left;
+        const rect = VIEW.box(canvas);
+        const relX = VIEW.point(e.clientX, e.clientY)[0] - rect.left;
         handleAttackInput(relX < rect.width * 0.5 ? -1 : 1);
       });
 
@@ -4677,13 +4724,27 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         toolCrt.textContent = crtOverlay.classList.contains('hidden') ? '화면 줄무늬 켜기' : '화면 줄무늬 끄기';
         toolCrt.blur();
       });
+      const toolTurn = document.getElementById('toolTurn');
+      const labelTurn = () => { toolTurn.textContent = VIEW.layout() === 'land' ? '세로 모드' : '가로 모드'; };
+      toolTurn.hidden = !VIEW.touch;
+      if (VIEW.touch) document.querySelector('.rotate-hint').textContent = '가로 모드를 누르면 더 크게 할 수 있어요.';
+      labelTurn();
+      addEventListener('resize', labelTurn);
+      toolTurn.addEventListener('click', () => {
+        toolTurn.blur();
+        if (gameState === 'playing' && !PAUSE.on()) PAUSE.toggle();   // 싸우는 중에 바꾸면 멈춰 둠
+        if (document.fullscreenElement && screen.orientation && screen.orientation.lock) {   // 안드로이드 전체 화면은 진짜로 돌림
+          screen.orientation.lock(VIEW.layout() === 'land' ? 'portrait' : 'landscape').catch(VIEW.flip);
+        } else VIEW.flip();
+      });
       const root = document.documentElement;
       if (!document.fullscreenEnabled || !root.requestFullscreen) toolFull.style.display = 'none';
       toolFull.addEventListener('click', () => {
         toolFull.blur();
         if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+        const to = VIEW.layout() === 'port' && document.body.classList.contains('turned') ? 'portrait' : 'landscape';
         root.requestFullscreen().then(() => {
-          if (screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape');
+          if (screen.orientation && screen.orientation.lock) return screen.orientation.lock(to);
         }).catch(() => {});
       });
       document.addEventListener('fullscreenchange', () => {
