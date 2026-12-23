@@ -2174,7 +2174,11 @@
       let autoMode = false;
       let slowMo = false;
       let gameState = 'title'; // 'title' | 'playing' | 'gameover'
-      let bestScore = 0, beatBest = false;
+      let bestScore = 0, beatBest = false, bestUp = false;
+      let firstScore = null;                                       // 순위표 1위 점수. 아직 모르면 null, 비어 있으면 0
+      function askFirst() {                                        // 판을 시작할 때와 쓰러지는 동안 미리 물어 둠
+        if (RANK_STORE) RANK_STORE.load(0).then((d) => { firstScore = d.top.length ? d.top[0].score : 0; }).catch(() => {});
+      }
       try { bestScore = Number(localStorage.getItem(CONFIG.STORAGE_KEY) || 0); } catch (err) { bestScore = 0; }
 
       // 월드 & VFX 상태
@@ -2256,6 +2260,7 @@
         resetGame();
         setAutoMode(withAuto, false);
         gameState = 'playing';
+        askFirst();
         MUSIC.play();
         titleOverlay.classList.add('hidden');
         TITLE_SCENE.close();
@@ -2437,7 +2442,7 @@
           }
         }
         return {
-          start() { MUSIC.stop(); gameState = 'down'; t = 0; stage = 0; cut = 0; document.activeElement?.blur?.(); },   // 시작 버튼에 남은 포커스를 풀어 스페이스가 재시작이 되지 않게
+          start() { askFirst(); MUSIC.stop(); gameState = 'down'; t = 0; stage = 0; cut = 0; document.activeElement?.blur?.(); },   // 시작 버튼에 남은 포커스를 풀어 스페이스가 재시작이 되지 않게
           skip() {
             if (gameState !== 'down' || cut) return;
             if (t >= SKIP_FROM && calmPress) cut = t;
@@ -2725,17 +2730,17 @@ function buildLayers(logo, s) {
     half(g, plateName(), 24, 92); g.drawImage(logo, 5, 90);
     R(g, C.ink, 7, 109, 118, 48);
     for (let y = 0; y < 46; y++) for (let x = 0; x < 116; x++) {                       // 비스듬히 잘린 가죽 줄무늬 칸
-      const row = Math.min(3, Math.floor(y / ROWH)), hot = row === 1 ? s.champ : row === 3 && s.comboUp, e = (x * 3 + y * 7) % 11 === 0;
+      const row = Math.min(3, Math.floor(y / ROWH)), hot = row === 1 ? s.up : row === 3 && s.comboUp, e = (x * 3 + y * 7) % 11 === 0;
       R(g, hot ? (e ? '#7a4a1c' : '#5e3414') : row % 2 ? (e ? '#5c1528' : '#4a0f20') : e ? '#2a1a2c' : '#1e1222', 8 + x, 110 + y, 1, 1);
     }
     for (const y of [120, 131, 142]) { R(g, C.ink, 8, y, 116, 1); R(g, '#7a1f36', 8, y + 1, 116, 1); }
   });
-  const rows = [['최종 점수', fmt(s.score), 0], ['최고 점수', fmt(s.best), s.champ ? 1 : 0], ['이번 콤보', fmt(s.combo), 0], ['최고 콤보', fmt(s.bestCombo), s.comboUp ? 1 : 0]].map(([a, b, hot], i) => layer(CW * 2, 40, (g) => {
+  const rows = [['최종 점수', fmt(s.score), 0], ['최고 점수', fmt(s.best), s.up ? 1 : 0], ['이번 콤보', fmt(s.combo), 0], ['최고 콤보', fmt(s.bestCombo), s.comboUp ? 1 : 0]].map(([a, b, hot], i) => layer(CW * 2, 40, (g) => {
     const lab = boldLabel(a), n = numerals(b, hot);
     g.drawImage(lab, 22, Math.round(18 - lab.height / 2)); g.drawImage(n, 244 - n.width, Math.round(19 - n.height / 2));
   }));
   const tint = (col) => layer(POSE.width, POSE.height, (g) => { g.drawImage(POSE, 0, 0); g.globalCompositeOperation = 'source-in'; R(g, col, 0, 0, POSE.width, POSE.height); });
-  L = { art, plate, rows, hot: [0, s.champ ? 40 : 0, 0, s.comboUp ? 16 : 0], logo, shade: tint('rgba(20,8,24,.5)'), pink: tint('#ff3d8b'), cyan: tint('#39d9ff'), champ: !!s.champ, title: bigTitle(s.champ ? ['NEW', 'CHAMPION!'] : ['RING', 'THE', 'BELL!'], s.champ ? 29 : 32),
+  L = { art, plate, rows, hot: [0, s.champ ? 40 : s.up ? 16 : 0, 0, s.comboUp ? 16 : 0], logo, shade: tint('rgba(20,8,24,.5)'), pink: tint('#ff3d8b'), cyan: tint('#39d9ff'), champ: !!s.champ, title: bigTitle(s.champ ? ['NEW', 'CHAMPION!'] : ['RING', 'THE', 'BELL!'], s.champ ? 29 : 32),
     champShade: s.champ ? CHAMP.map((c) => layer(c.width, c.height, (g) => { g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; R(g, 'rgba(20,8,24,.5)', 0, 0, c.width, c.height); })) : null };
 }
 
@@ -3332,7 +3337,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
       })();
 
       function showCards() {
-        goStats = { score, combo: maxCombo, best: bestScore, champ: beatBest, bestCombo: Math.max(bestCombo, maxCombo), comboUp: comboToBeat > 0 && maxCombo > comboToBeat };
+        goStats = { score, combo: maxCombo, best: bestScore, champ: beatBest, up: beatBest || bestUp, bestCombo: Math.max(bestCombo, maxCombo), comboUp: comboToBeat > 0 && maxCombo > comboToBeat };
         const goTitle = gameOverOverlay.querySelector('.overlay-title'); if (goTitle) goTitle.textContent = beatBest ? 'NEW CHAMPION!' : 'RING THE BELL!';
         const s = goStats;
         goReady.then(() => {
@@ -3357,7 +3362,8 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
 
       function triggerGameOver() {
         gameState = 'gameover';
-        beatBest = bestScore > 0 && score > bestScore;           // 첫 기록은 챔피언 카드 없이
+        bestUp = bestScore > 0 && score > bestScore;
+        beatBest = !autoMode && firstScore !== null && score > firstScore;   // 챔피언 카드는 순위표 1위가 되는 점수일 때만. 순위를 모르면(인터넷 끊김) 안 나옴
         if (score > bestScore) {
           bestScore = score;
           try { localStorage.setItem(CONFIG.STORAGE_KEY, String(bestScore)); } catch (err) {}
