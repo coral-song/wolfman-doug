@@ -808,12 +808,13 @@
         WHIFF_RUSH: 2.2,          // 헛스윙한 동안 사거리 안 적의 선딜이 이만큼 빨라짐
         CHASE_SHARE: 0.85,        // 플레이어가 한쪽으로 돌진한 거리 중 반대쪽 적이 뛰어서 따라붙는 비율
         CHASE_SPEED: 620,         // 따라붙는 속도 (px/s)
-        // 난이도: [시작, KO 40, KO 120]. KO가 쌓일수록 이어서 거세짐
-        RAMP_KO: [40, 120],
-        SPAWN_MS: [760, 500, 290],         // 한 명이 나오는 평균 간격. 실제 간격은 매번 0.06~3.5배로 제각각
+        // 난이도: [시작, RAMP_KO 첫째, 둘째]. 그 뒤로도 ENDLESS만큼 끝없이 거세짐
+        RAMP_KO: [25, 80],
+        SPAWN_MS: [760, 430, 260],         // 한 명이 나오는 평균 간격. 실제 간격은 매번 0.06~3.5배로 제각각
         SIDE_RUN_MAX: 5,                   // 한쪽에서만 이보다 많이 연달아 나오지는 않음 (한쪽 난타 방지)
-        RUSH: [2.4, 3.4, 4.8],            // 접근 속도 배율
-        WINDUP: [0.9, 0.75, 0.5],         // 공격 준비 시간 배율
+        RUSH: [2.4, 3.9, 5.4],            // 접근 속도 배율
+        WINDUP: [0.9, 0.62, 0.42],         // 공격 준비 시간 배율
+        ENDLESS: { SPAWN_MS: -0.10, RUSH: 0.12, WINDUP: -0.10 },   // 둘째 뒤로 KO 40마다 이 비율만큼 더 (줄어드는 값은 0에 닿지 않음)
         INVULN_MS: 650,
         CAMERA_LERP: 0.14,
         STORAGE_KEY: 'wolfman_doug_best_v1'
@@ -3004,10 +3005,13 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         });
       }
 
-      const ramp = (key) => rampOf(CONFIG[key]);
+      const ramp = (key) => {
+        const over = Math.max(0, koCount - CONFIG.RAMP_KO[1]) / 40, k = CONFIG.ENDLESS[key] || 0;
+        return rampOf(CONFIG[key]) * (k < 0 ? Math.pow(1 + k, over) : 1 + k * over);
+      };
       function rampOf([a, b, c]) {
         const [k1, k2] = CONFIG.RAMP_KO;
-        return koCount < k1 ? a + (b - a) * koCount / k1 : b + (c - b) * Math.min(1, (koCount - k1) / (k2 - k1));
+        return koCount < k1 ? a + (b - a) * Math.pow(koCount / k1, 1.7) : b + (c - b) * Math.min(1, (koCount - k1) / (k2 - k1));
       }
 
       // 방향은 동전 던지기. 한쪽으로만 너무 길게 이어질 때만 반대쪽으로 돌림
