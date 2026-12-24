@@ -599,6 +599,15 @@
     body.turned .app-shell { justify-content: center; }
     body.turned .stage-wrap { width: min(100vh, 177.778vw); width: min(100dvh, 177.778vw); }
 
+    /* 조작법 안내의 건너뛰기 */
+    #guideSkip { appearance: none; position: absolute; z-index: 13; top: 2%; right: 1.5%; height: 40px; padding: 0 14px; border: 2px solid #ddd3bf; border-radius: 0; background: #1b2140; color: #f1ead9; font: 24px ChipKo, NickFont, system-ui, sans-serif; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    #guideSkip[hidden] { display: none; }
+    #guideSkip.ready { background: #f2b63c; border-color: #fff3b8; color: #14121f; }
+    #guideSkip:not(.ready):hover { background: #2c3a66; }
+    #guideSkip:focus-visible { outline: 2px solid #f2b63c; outline-offset: 2px; }
+    @media (max-height: 420px) { :not(.tall) > * #guideSkip { height: 34px; font-size: 12px; } }
+    .tall #guideSkip { top: -52px; right: 4px; height: 44px; }
+
     /* 음악 크기 */
     #musicVol { position: relative; z-index: 12; -webkit-tap-highlight-color: transparent; flex: none; width: 250px; aspect-ratio: 114 / 20; touch-action: none; user-select: none; -webkit-user-select: none; }
     #musicVol[hidden] { display: none; }
@@ -739,6 +748,7 @@
       <canvas id="gameCanvas"></canvas>
       <div id="crtOverlay" class="crt-overlay"></div>
 
+      <button id="guideSkip" type="button" hidden>건너뛰기</button>
       <button id="pauseBtn" type="button" aria-label="일시정지" hidden>
         <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
           <path fill="#ddd3bf" d="M1 0h14v1h1v14h-1v1H1v-1H0V1h1z"/><path fill="#1b2140" d="M1 1h14v14H1z"/>
@@ -792,6 +802,7 @@
       <div class="corner">
         <div class="vol-slot" hidden></div>
         <div class="tools">
+          <button data-t="guide" type="button" aria-label="조작법 보기" title="조작법 보기"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ddd3bf" d="M1 0h14v1h1v14h-1v1H1v-1H0V1h1z"/><path fill="#1b2140" d="M1 1h14v14H1z"/><path fill="#f1ead9" d="M5 3h6v1h1v4h-1v1H9v1H7V8h2V7h1V5H6v1H4V4h1zM7 11h2v2H7z"/></svg></button>
           <button data-t="music" type="button" aria-label="음악 크기" title="음악 크기" aria-expanded="false"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ddd3bf" d="M1 0h14v1h1v14h-1v1H1v-1H0V1h1z"/><path fill="#1b2140" d="M1 1h14v14H1z"/><path fill="#f1ead9" d="M6 3h7v8h-1v1h-2v-1H9v-1h1V9h1V6H8v6H7v1H5v-1H4v-1h1v-1h1z"/></svg></button>
           <button data-t="sound" type="button" aria-label="소리 끄기" title="소리 끄기"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ddd3bf" d="M1 0h14v1h1v14h-1v1H1v-1H0V1h1z"/><path fill="#1b2140" d="M1 1h14v14H1z"/><path fill="#f1ead9" d="M3 6h2V5h1V4h1V3h1v10H7v-1H6v-1H5v-1H3zM10 6h1v4h-1zM12 4h1v8h-1z"/><path class="cut" fill="#e5484d" d="M3 2h2v2h2v2h2v2h2v2h2v2h1v2h-2v-2h-2v-2H8V8H6V6H4V4H3z"/></svg></button>
           <button data-t="turn" type="button" aria-label="가로세로 바꾸기" title="가로세로 바꾸기" hidden><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ddd3bf" d="M1 0h14v1h1v14h-1v1H1v-1H0V1h1z"/><path fill="#1b2140" d="M1 1h14v14H1z"/><path fill="#f1ead9" d="M3 3h5v10H3zM4 4v7h3V4zM10 9h3v4h-3zM10 4h2v1h1v2h1v1h-3V7h1V6h-2z"/></svg></button>
@@ -2274,10 +2285,150 @@
         for (let i = 0; i < count; i++) spawnEnemy(pickSide(), null, 250 + Math.random() * 480);
       }
 
+      // === 조작법 안내: 첫 판 전에 한 번. 진짜 싸움을 짜인 대로 돌려, 노란 칸에 들어온 적을 누르는 때와 너무 빨리 눌러 헛치는 모습을 보여줌 ===
+      const GUIDE = (() => {
+        const KEY = 'wolfman_doug_guide_seen', touch = VIEW.touch;
+        const SCENES = [                                             // side: 적이 오는 쪽, early: 이 거리에서 너무 빨리 누름
+          { side: 1, speed: 150 },
+          { side: -1, speed: 165 },
+          { side: 1, speed: 180, early: 222 }
+        ];
+        const SLOW = 0.1, PRESS_AT = 620, AFTER_MS = 950, FADE_MS = 260;
+        const btn = document.getElementById('guideSkip');
+        const HAND = ['...##.......', '..#oo#......', '..#oo#......', '..#oo#......', '..#oo##.....', '..#oo#o##...', '..#oo#o#o##.', '.##oo#o#o#o#', '#o#ooooooo#o#', '#oo#oooooooo#', '#ooooooooooo#', '.#oooooooooo#', '..#ooooooooo#', '..#oooooooo#.', '...#ooooooo#.', '...#########.'];
+        const hand = document.createElement('canvas');               // 한 장으로 구워 키워야 도트 사이에 금이 안 생김
+        hand.width = 13; hand.height = HAND.length;
+        HAND.forEach((row, v) => [...row].forEach((c, u) => { if (c !== '.') { const g = hand.getContext('2d'); g.fillStyle = c === '#' ? '#14121f' : '#f6e6cf'; g.fillRect(u, v, 1, 1); } }));
+        let on = false, asked = false, seen = false, passed = false;
+        let i = 0, phase = 'come', ms = 0, clock = 0, foe = null, pressed = 0, pressSide = 0, wrong = false;
+        try { seen = localStorage.getItem(KEY) === '1'; } catch (err) {}
+
+        function scene(n) {
+          i = n; phase = 'come'; ms = 0; pressed = 0; wrong = false;
+          if (n === 0) { resetGame(); enemies.length = 0; }
+          const s = SCENES[n];
+          spawnEnemy(s.side, 'chair', 520);
+          foe = enemies[enemies.length - 1];
+          Object.assign(foe, { speed: s.speed, y: player.y, laneY: player.y, color: CHAIR_COLORS[n % CHAIR_COLORS.length] });
+        }
+        function hit(side, bad) { pressed = 420; pressSide = side; wrong = bad; handleAttackInput(side); }
+        function to(p) { phase = p; ms = 0; }
+        function step(dtMs) {                                        // 이번 프레임에 싸움이 흐를 빠르기를 돌려줌
+          const s = SCENES[i];
+          ms += dtMs; pressed = Math.max(0, pressed - dtMs);
+          if (phase === 'come') {
+            if (s.early) { if (Math.abs(foe.x - player.x) <= s.early) { hit(s.side, true); to('whiff'); } }
+            else if (findTarget(s.side)) to('cue');
+          } else if (phase === 'cue') {
+            if (ms < PRESS_AT) return SLOW;
+            hit(s.side, false); to('after');
+          } else if (phase === 'whiff') {
+            if (player.flashTimer > 0) to('after');
+            return 0.42;                                             // 빈틈을 알아볼 수 있게 천천히
+          } else if (phase === 'after') {
+            if (ms >= AFTER_MS + (s.early ? 450 : 0)) { if (i === SCENES.length - 1) { to('fade'); if (!passed) { passed = true; sync(); } } else scene(i + 1); }
+          } else if (ms >= FADE_MS) scene(0);
+          return 1;
+        }
+        function sync() { btn.textContent = passed ? '시작' : '건너뛰기'; btn.classList.toggle('ready', passed); btn.hidden = !on; }
+
+        const words = () => {
+          const early = SCENES[i].early;
+          if (!early) return phase === 'cue' || phase === 'after' ? [SCENES[i].side < 0 ? '지금! 왼쪽' : '지금! 오른쪽', '#f2b63c'] : ['바닥이 노래지면', '#f1ead9'];
+          return phase === 'come' ? ['너무 빨리 누르면', '#f1ead9'] : phase === 'whiff' ? ['헛스윙! 잠깐 못 움직여요', '#ff6a5c'] : ['그 틈에 맞아요', '#ff6a5c'];
+        };
+        const R = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+        function cap(x, y, sign, down, live) {                       // 키 하나. 화살표는 도트로 직접 찍음
+          const face = !down ? (live ? '#3a4a80' : '#1b2140') : wrong ? '#c0342f' : '#f2b63c', ink = down && !wrong ? '#14121f' : '#f1ead9', dy = down ? 8 : 0;
+          R('#14121f', x - 34, y - 28, 68, 72); R('#a89c98', x - 30, y - 24 + 8, 60, 56);
+          R('#ddd3bf', x - 30, y - 24 + dy, 60, 56); R(face, x - 26, y - 20 + dy, 52, 48);
+          if (sign === '<' || sign === '>') {
+            const d = sign === '>' ? 1 : -1;
+            R(ink, x - 16, y + dy, 32, 8);
+            for (let k = 0; k < 4; k++) R(ink, x + d * (14 - k * 4) - 2, y + dy - k * 4, 4, 8 + k * 8);
+          } else PAUSE.put(ctx, sign, '24px ChipKo', ink, x + 2, y + dy + 6);
+        }
+        function finger(x, y, down, live) {
+          const k = 5, dy = down ? 0 : live ? -8 + Math.round(Math.sin(clock / 90)) * 4 : -14;
+          if (down) for (const [r, a] of [[26, 0.9], [44, 0.5]]) {
+            ctx.strokeStyle = wrong ? `rgba(255,106,92,${a})` : `rgba(242,182,60,${a})`; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.globalAlpha = down || live ? 1 : 0.55;
+          ctx.drawImage(hand, x - 4 * k, y - dy, hand.width * k, hand.height * k);
+          ctx.globalAlpha = 1;
+        }
+        function buttons(w, h) {
+          for (const side of [-1, 1]) {
+            const down = pressed > 0 && pressSide === side, live = phase === 'cue' && SCENES[i].side === side, x = w / 2 + side * (touch ? 390 : 330);
+            if (touch) {
+              if (down) { ctx.fillStyle = wrong ? 'rgba(255,106,92,.2)' : 'rgba(242,182,60,.2)'; ctx.fillRect(side < 0 ? 0 : w / 2, 0, w / 2, h); }
+              finger(x, h - 104, down, live);
+            } else { cap(x - 38, h - 78, side < 0 ? 'A' : 'D', down, live); cap(x + 38, h - 78, side < 0 ? '<' : '>', down, live); }
+          }
+        }
+
+        btn.addEventListener('click', () => { btn.blur(); done(); });
+        function done() {
+          if (!on) return;
+          on = false; seen = true; asked = false; sync();
+          try { localStorage.setItem(KEY, '1'); } catch (err) {}
+          startGame(false);
+        }
+        return {
+          on: () => on, ask() { asked = true; },
+          due: () => asked || !seen,
+          open() {
+            on = true; passed = false; clock = 0; scene(0); gameState = 'guide'; sync();
+          },
+          leave() { if (on) { on = false; sync(); } },               // 오토모드처럼 다른 길로 판이 시작될 때
+          // 싸움 코드는 'playing'일 때만 움직이므로 이 프레임 동안만 그렇게 두고, 키와 버튼에는 'guide'로 보이게 함
+          frame(dtMs, now) {
+            clock += dtMs;
+            gameState = 'playing';
+            spawnTimer = 1e9;
+            update(dtMs * step(dtMs));
+            render(now);
+            gameState = 'guide';
+          },
+          press(code) {                                              // 한 바퀴 볼 때까지는 따라 누른 공격 키에 넘어가지 않게 함
+            if (passed || code === 'Space' || code === 'Enter' || code === 'NumpadEnter' || code === 'Escape') done();
+          },
+          floor(ctx, px, py, reach) {                                // 바닥의 칸: 적이 들어오면 노랗게
+            if (!on) return;
+            for (const side of [-1, 1]) {
+              const hot = player.state !== 'whiff' && findTarget(side), x = px + side * reach, blink = hot && Math.floor(clock / 110) % 2;
+              ctx.fillStyle = hot ? (blink ? 'rgba(242,182,60,.5)' : 'rgba(242,182,60,.34)') : 'rgba(221,211,191,.13)';
+              ctx.fillRect(Math.min(px, x), py - 20, reach, 40);
+              ctx.fillStyle = hot ? '#f2b63c' : 'rgba(221,211,191,.6)';
+              ctx.fillRect(x - 3, py - 20, 6, 40);
+              ctx.fillRect(Math.min(x, x - side * 18), py - 20, 18, 6); ctx.fillRect(Math.min(x, x - side * 18), py + 14, 18, 6);
+            }
+          },
+          draw(w, h) {
+            ctx.save(); ctx.imageSmoothingEnabled = false;
+            const [text, color] = words();
+            ctx.fillStyle = 'rgba(11,10,22,.8)'; ctx.fillRect(0, 64, w, 76);
+            PAUSE.put(ctx, text, '24px ChipKo', color, w / 2, 104);
+            buttons(w, h);
+            const k = phase === 'fade' ? ms / FADE_MS : i === 0 && phase === 'come' && passed ? 1 - ms / FADE_MS : 0;
+            if (k > 0) { ctx.fillStyle = `rgba(5,6,12,${Math.min(1, k)})`; ctx.fillRect(0, 0, w, h); }
+            ctx.restore();
+          }
+        };
+      })();
+
       function startGame(withAuto = false) {
         PAUSE.reset();
         AUDIO.unlock();
         GO.loadSounds();
+        if (!withAuto && gameState === 'title' && GUIDE.due()) {     // 첫 판 전에 조작법부터
+          titleOverlay.classList.add('hidden');
+          TITLE_SCENE.close();
+          GUIDE.open();
+          return;
+        }
+        GUIDE.leave();
         resetGame();
         setAutoMode(withAuto, false);
         gameState = 'playing';
@@ -2335,7 +2486,7 @@
         }
         const api = {
           frozen: () => state !== 'off',
-          on: () => state === 'on',
+          put, on: () => state === 'on',
           time: (now) => state === 'off' ? (at = now) : at,         // 멈춘 동안 깜빡임과 떨림도 그대로
           load() { for (const [f, t] of [['24px ChipKo', '일시정지'], ['44px PauseTitle', '123'], ['12px ChipKo', '계속']]) document.fonts.load(f, t).catch(() => {}); },
           reset() { if (state === 'on') AUDIO.hold(false); state = 'off'; sync(); },
@@ -3866,7 +4017,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
           target.flashTimer = 95;
           combo += 1;
           if (combo > maxCombo) maxCombo = combo;
-          if (combo > bestCombo && !autoMode) { bestCombo = combo; try { localStorage.setItem(COMBO_KEY, String(bestCombo)); } catch (err) {} }
+          if (combo > bestCombo && !autoMode && !GUIDE.on()) { bestCombo = combo; try { localStorage.setItem(COMBO_KEY, String(bestCombo)); } catch (err) {} }
           comboScale = 1.5;
 
           const impactX = target.x - dir * (heavy && target.hp > 0 ? (isTable ? 48 : 26) : 6);
@@ -4280,6 +4431,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
           ctx.save();
           ctx.strokeStyle = showGuide ? 'rgba(34, 211, 238, 0.65)' : 'rgba(148, 163, 184, 0.22)';
           ctx.lineWidth = showGuide ? 2 : 1.5;
+          GUIDE.floor(ctx, px, py, reach);
           for (const side of [-1, 1]) {
             const inRange = gameState === 'playing' && player.state !== 'whiff' && findTarget(side);
             ctx.save();
@@ -4385,6 +4537,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
           ctx.fillRect(0, 0, w, h);
         }
 
+        if (GUIDE.on()) { GUIDE.draw(w, h); return; }
         if (gameState === 'down') DOWN.draw(ctx, w, h);
         drawHUD(w, h);
         if (gameState === 'down') DOWN.fade(ctx, w, h);
@@ -4563,6 +4716,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         MUSIC_VOL.tick();
         if (gameState === 'gameover' && GO.covers()) { requestAnimationFrame(loop); return; }   // 등장 장면이 화면을 덮은 동안 게임은 그리지 않음
         if (gameState === 'title' && TITLE_SCENE.covers()) { requestAnimationFrame(loop); return; }   // 시작 화면이 덮은 동안에도 그리지 않음
+        if (GUIDE.on()) { GUIDE.frame(dtMs, now); requestAnimationFrame(loop); return; }
         if (!PAUSE.frozen()) update(dtMs);
         render(PAUSE.time(now));
         requestAnimationFrame(loop);
@@ -4710,6 +4864,11 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
           }
           return;
         }
+        if (gameState === 'guide') {
+          if (e.target.id === 'guideSkip' && e.code !== 'Escape') return;   // 버튼에 포커스가 있으면 그 버튼을 누른 것
+          if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space', 'Enter', 'NumpadEnter', 'Escape'].includes(e.code)) { e.preventDefault(); GUIDE.press(e.code); }
+          return;
+        }
         if (gameState === 'gameover') {
           if (!cardSheet.hidden) { if (e.code === 'Escape') closeSheet(); return; }
           if (RANK.modal()) { if (e.code === 'Escape') RANK.close(); return; }
@@ -4740,6 +4899,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
       document.addEventListener('pointerdown', (e) => {
         if (e.target.closest && e.target.closest('button')) return;
         if (PAUSE.on()) { e.preventDefault(); PAUSE.toggle(); return; }
+        if (gameState === 'guide') { e.preventDefault(); GUIDE.press(); return; }
         if (gameState !== 'playing' || autoMode) return;
         e.preventDefault();
         AUDIO.unlock();
@@ -4982,6 +5142,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         start.addEventListener('click', () => { AUDIO.unlock(); if (!start.dataset.skip) press(); });
         note.addEventListener('click', () => { vol.hidden = !vol.hidden; note.setAttribute('aria-expanded', String(!vol.hidden)); });
         sound.addEventListener('click', () => toolSound.click());
+        el.querySelector('[data-t=guide]').addEventListener('click', () => { GUIDE.ask(); AUDIO.unlock(); startGame(false); });
         const turn = el.querySelector('[data-t=turn]'); turn.hidden = !VIEW.touch; turn.addEventListener('click', () => toolTurn.click());
         full.hidden = !document.fullscreenEnabled || !document.documentElement.requestFullscreen; full.addEventListener('click', () => toolFull.click());
         for (const b of el.querySelectorAll('.tools button')) b.addEventListener('click', (e) => { if (e.detail) b.blur(); });
