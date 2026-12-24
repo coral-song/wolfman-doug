@@ -3375,7 +3375,8 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
       function stop() { cancelAnimationFrame(raf); raf = 0; ready = false; hush(0.15); }
       function savedCard() {                                      // 저장용 카드 한 장 (귀와 주먹이 나갈 여백 포함)
         composeCard(2, L.champ ? SWEEP_AT + 0.5 : 0, { pose: 1, hop: 0, scan: 1, split: 0, st: 99, champ: L.champ, flex: 3 });   // 챔피언 카드는 금니가 반짝이는 순간으로 저장
-        return layer(card.width, (CH + OY) * 2, (o) => o.drawImage(card, 0, 0));
+        const top = L.champ ? 22 : 0;                             // 1위 카드는 위에 제목 자리를 더함
+        return layer(card.width, (CH + OY + top) * 2, (o) => { o.drawImage(card, 0, top * 2); if (top) { o.setTransform(2, 0, 0, 2, 0, 0); o.imageSmoothingEnabled = false; drawTitle(o, Math.round((CW + OX * 2 - L.title.width) / 2), 6, 99); } });
       }
       return {
         setBoard(d) { bdata = d; if (sheetView) this.openView(sheetView.cv, sheetView.w, sheetView.rh, sheetView.px, sheetView.time); },
