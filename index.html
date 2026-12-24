@@ -2348,8 +2348,8 @@
             for (let k = 0; k < 4; k++) R(ink, x + d * (14 - k * 4) - 2, y + dy - k * 4, 4, 8 + k * 8);
           } else PAUSE.put(ctx, sign, '24px ChipKo', ink, x + 2, y + dy + 6);
         }
-        function finger(x, y, down, live) {
-          const k = 5, dy = down ? 0 : live ? -8 + Math.round(Math.sin(clock / 90)) * 4 : -14;
+        function finger(x, y, down, live, k = 5) {
+          const dy = down ? 0 : live ? -8 + Math.round(Math.sin(clock / 90)) * 4 : -14;
           if (down) for (const [r, a] of [[26, 0.9], [44, 0.5]]) {
             ctx.strokeStyle = wrong ? `rgba(255,106,92,${a})` : `rgba(242,182,60,${a})`; ctx.lineWidth = 5;
             ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
@@ -2360,11 +2360,13 @@
         }
         function buttons(w, h) {
           for (const side of [-1, 1]) {
-            const down = pressed > 0 && pressSide === side, live = phase === 'cue' && SCENES[i].side === side, x = w / 2 + side * (touch ? 390 : 330);
-            if (touch) {
-              if (down) { ctx.fillStyle = wrong ? 'rgba(255,106,92,.2)' : 'rgba(242,182,60,.2)'; ctx.fillRect(side < 0 ? 0 : w / 2, 0, w / 2, h); }
-              finger(x, h - 104, down, live);
-            } else { cap(x - 38, h - 78, side < 0 ? 'A' : 'D', down, live); cap(x + 38, h - 78, side < 0 ? '<' : '>', down, live); }
+            const down = pressed > 0 && pressSide === side, live = phase === 'cue' && SCENES[i].side === side, x = w / 2 + side * 390;
+            if (down) { ctx.fillStyle = wrong ? 'rgba(255,106,92,.2)' : 'rgba(242,182,60,.2)'; ctx.fillRect(side < 0 ? 0 : w / 2, 0, w / 2, h); }   // 화면 반쪽 전체가 버튼
+            if (touch) finger(x, h - 104, down, live);
+            else {                                                   // 키 위에 터치도 된다는 표시
+              finger(x - 34, h - 184, down, live, 4);
+              PAUSE.put(ctx, '터치', '12px ChipKo', down ? (wrong ? '#ff6a5c' : '#f2b63c') : '#f1ead9', x + 44, h - 146);
+              cap(x - 38, h - 78, side < 0 ? 'A' : 'D', down, live); cap(x + 38, h - 78, side < 0 ? '<' : '>', down, live); }
           }
         }
 
