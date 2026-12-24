@@ -968,6 +968,8 @@
         RUSH: [2.4, 3.9, 5.4],            // 접근 속도 배율
         WINDUP: [0.9, 0.62, 0.42],         // 공격 준비 시간 배율
         ENDLESS: { SPAWN_MS: -0.10, RUSH: 0.12, WINDUP: -0.10 },   // 둘째 뒤로 KO 40마다 이 비율만큼 더 (줄어드는 값은 0에 닿지 않음)
+        STRIKE_GAP: 230,          // 두 적의 공격이 닿는 순간 사이의 최소 간격. 좌우 키로 하나씩 칠 수 있는 시간
+        NOTICE_MS: 260,           // 적이 사거리에 들어온 뒤 때리기까지의 최소 시간. 보고 누를 수 있는 시간
         INVULN_MS: 650,
         CAMERA_LERP: 0.14,
         STORAGE_KEY: 'wolfman_doug_best_v2'
@@ -2149,7 +2151,9 @@
           const jitterX = (e.jitterTimer > 0) ? ((Math.floor(now / 16) % 2 === 0 ? 1 : -1) * 3) : 0;
           ctx.save();
           ctx.imageSmoothingEnabled = false;
-          ctx.globalAlpha = koVisible(e) ? 1 : 0;
+          // 주인공을 지나치는 동안은 못 때리므로 반쯤 비치게: 앞에 선 악당이 묻히지 않음
+          const fade = e.state !== 'alive' ? 0 : e.mode === 'pass' ? Math.min(1, e.modeMs / 90) : e.mode === 'skid' ? Math.max(0, 1 - e.modeMs / 160) : 0;
+          ctx.globalAlpha = koVisible(e) ? 1 - 0.55 * fade : 0;
           ctx.translate(Math.round(x + jitterX), Math.round(y));
           ctx.scale(e.facing, 1);
           ctx.drawImage(e.flashTimer > 0 ? BOSS.sheets.flash : BOSS.sheets.normal, (f % COLS) * CELL_W, Math.floor(f / COLS) * CELL_H, CELL_W, CELL_H, -BOSS.ANCHOR_X * S, -BOSS.ANCHOR_Y * S, CELL_W * S, CELL_H * S);
@@ -2263,6 +2267,7 @@
         enemies = [];
         cans.length = 0;
         BOSS_FIGHT.reset();
+        TURNS.reset();
         dustPuffs = [];
         HIT_FX.reset();
         floatTexts = [];
@@ -3811,6 +3816,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
               e.windLeft -= dtMs * (player.state === 'whiff' ? CONFIG.WHIFF_RUSH : 1);
               if (e.windLeft <= 0) {
                 set(e, 'strike');
+                TURNS.landed();
                 e.strikeMs = BOSS.STRIKE_MS;
                 shakeOffsetX += dir * 2;
                 if (dist <= BOSS.REACH + 14) damagePlayer(dir);
@@ -3902,7 +3908,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
           ray(long * 0.4, 6 * grow, '#fff1dc');
           ctx.restore();
         }
-        function drawFx(ctx, toX) {
+        function drawSmoke(ctx, toX) {
           for (const p of puffs) {
             const a = 1 - p.life / p.max, r = p.r * (0.6 + 0.9 * Math.min(1, a * 2)) * (a > 0.6 ? 1 - (a - 0.6) * 1.5 : 1), x = snap(toX(p.x)), y = snap(p.y - p.z);
             ctx.fillStyle = p.tone[Math.min(2, Math.floor(a * 3))];
@@ -3911,6 +3917,8 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
               ctx.fillRect(x - w * S, y + dy * S, (w * 2 + 1) * S, S);
             }
           }
+        }
+        function drawFx(ctx, toX) {
           drawGlint(ctx, toX);
           for (const s of sparks) {
             ctx.fillStyle = s.life > 0.18 ? '#ffe066' : '#ff9a2a';
@@ -3918,7 +3926,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
           }
         }
         return {
-          hold, update, hit, tick, drawPart, drawFx,
+          hold, update, hit, tick, drawPart, drawSmoke, drawFx,
           alive: () => !!boss && boss.state === 'alive',
           parts: () => parts,
           reset() { boss = null; waitMs = 0; nextAt = BOSS.FIRST_KO; puffs = []; sparks = []; parts = []; },
@@ -4179,6 +4187,39 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         }
       }
 
+      // === 공격 순서: 여러 적이 한꺼번에 팔을 들어도 닿는 순간은 차례로. 늦춰진 적은 팔을 든 채 기다림 ===
+      const TURNS = (() => {
+        let since = 1e9;                                            // 마지막 공격이 나간 뒤 흐른 시간
+        const winding = (e) => e.state === 'alive' && (e.type === 'boss' ? e.mode === 'windup' : e.atkState === 'windup' && e.staggerTimer <= 0);
+        const left = (e) => e.type === 'boss' ? e.windLeft : e.atkTimer;
+        const wait = (e, ms) => { if (e.type === 'boss') e.windLeft = ms; else e.atkTimer = ms; };
+        return {
+          landed() { since = 0; },
+          reset() { since = 1e9; },
+          update(dtMs) {
+            since += dtMs;
+            const line = [];
+            for (const e of enemies) {
+              e.inMs = e.state === 'alive' && !e.ghost && Math.abs(e.x - player.x) <= CONFIG.ATTACK_REACH ? (e.inMs || 0) + dtMs : 0;
+              if (!winding(e)) { e.queued = false; continue; }
+              if (!e.queued) {                                      // 앞에 다른 적이 서 있으면 그 적부터 쳐야 하므로 그만큼 늦게 닿음
+                e.queued = true;
+                const side = e.x >= player.x ? 1 : -1, d = Math.abs(e.x - player.x);
+                const ahead = enemies.filter((q) => q !== e && q.state === 'alive' && !q.ghost && (q.x - player.x) * side >= 0 && Math.abs(q.x - player.x) < d).length;
+                wait(e, Math.max(left(e), CONFIG.NOTICE_MS - e.inMs, ahead ? CONFIG.STRIKE_GAP * (ahead + 1) : 0));
+              }
+              line.push(e);
+            }
+            line.sort((a, b) => left(a) - left(b));
+            let free = CONFIG.STRIKE_GAP - since;
+            for (const e of line) {
+              if (left(e) < free) wait(e, free);
+              free = left(e) + CONFIG.STRIKE_GAP;
+            }
+          }
+        };
+      })();
+
       function damagePlayer(attackerDir) {
         // 오토모드 중에는 무적 (테스트 중단 방지)
         if (autoMode) return;
@@ -4301,6 +4342,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         }
 
         // 적 업데이트 1) 살아있는 적: 좌/우 방향별로 가까운 순서대로 줄 세워 처리
+        TURNS.update(dtMs);
         const sides = { left: [], right: [] };
         for (const e of enemies) {
           if (e.flashTimer > 0) e.flashTimer -= dtMs;
@@ -4342,6 +4384,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
                 e.atkTimer -= dtMs * (player.state === 'whiff' ? CONFIG.WHIFF_RUSH : 1);
                 if (e.atkTimer <= 0) {
                   e.atkState = 'recover';
+                  TURNS.landed();
                   e.atkTimer = CONFIG.ENEMY_RECOVER_MS;
                   e.strikeMs = (HEAVY[e.type] || CHAIR).STRIKE_MS;
                   if (dist <= e.reach + 12) damagePlayer(dir);
@@ -4553,8 +4596,16 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         for (const c of cans) renderList.push({ kind: 'can', y: c.y + (c.z > 0 ? 2 : -10), ref: c });   // 떨어질 때는 몸 앞, 바닥에서는 발 뒤
         // 같은 높이면 주인공을 앞에 그리고, 공격 중에는 조금 더 앞으로 당겨 주먹, 발, 이펙트가 맞은 적에게 가려지지 않게 함
         const depth = (o) => o.y + (o.kind === 'player' && player.state === 'attack' ? 14 : 0) + (o.kind === 'enemy' && o.ref.strikeMs > 0 ? 8 : 0) - (o.ref.state === 'ko' ? 6 : 0) - (o.ref.mode === 'pass' ? 16 : 0);
-        renderList.sort((a, b) => depth(a) - depth(b) || (a.kind === 'player') - (b.kind === 'player'));
+        // 보스는 몸집이 커서 작은 악당을 통째로 가림: 살아 있는 악당과 주인공보다 늘 한 칸 뒤에 그림
+        let bossBack = Infinity;
+        for (const o of renderList) {
+          o.d = depth(o);
+          if (o.kind === 'player' || (o.kind === 'enemy' && o.ref.type !== 'boss' && o.ref.state === 'alive')) bossBack = Math.min(bossBack, o.d - 1);
+        }
+        for (const o of renderList) if (o.kind === 'enemy' && o.ref.type === 'boss') o.d = Math.min(o.d, bossBack);
+        renderList.sort((a, b) => a.d - b.d || (a.kind === 'player') - (b.kind === 'player'));
 
+        BOSS_FIGHT.drawSmoke(ctx, toScreenX);   // 연기도 악당과 주인공을 가리지 않게 먼저 그림
         for (const item of renderList) {
           if (item.kind === 'player') {
             const p = item.ref;
