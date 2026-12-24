@@ -2833,9 +2833,10 @@
           return c;
         }
         // 저장용 그림: 도트가 흐려지지 않게 8배로
-        function enlarge(card, k = 4) {                             // card는 반 도트 크기(두 배)로 그려져 있음
+        function enlarge(card, k = 4, night = false) {                             // card는 반 도트 크기(두 배)로 그려져 있음
           const c = make(card.width * k, (card.height + BLEED.y * 2) * k), g = c.getContext('2d');
-          R(g, C.navyHi, 0, 0, c.width, c.height);   // 튀어나온 귀가 보이도록 바탕을 채움
+          R(g, night ? '#0b0a16' : C.navyHi, 0, 0, c.width, c.height);   // 튀어나온 귀가 보이도록 바탕을 채움
+          if (night) [[5, 31], [147, 24], [38, 27], [112, 25], [3, 88], [149, 97], [2, 128], [148, 141], [5, 170], [147, 176], [30, 203], [121, 205], [76, 204], [150, 60], [3, 58]].forEach(([x, y], i) => R(g, i % 4 ? '#2c3a66' : '#6d6d86', x * 2 * k, y * 2 * k, 2 * k, 2 * k));   // 1위 카드는 결과 화면과 같은 밤하늘
           g.imageSmoothingEnabled = false; g.drawImage(card, 0, 0, card.width * k, card.height * k);
           return c;
         }
@@ -3420,7 +3421,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
       let cardFile = null, saver = null;
       if (window.claude && window.claude.use) window.claude.use('downloads').then((d) => { saver = d; }).catch(() => {});
       function prepareSave(s) {
-        const url = CARDS.enlarge(GO.savedCard()).toDataURL('image/png');
+        const url = CARDS.enlarge(GO.savedCard(), 4, s.champ).toDataURL('image/png');
         const bytes = Uint8Array.from(atob(url.split(',')[1]), (ch) => ch.charCodeAt(0));
         cardFile = { url, blob: new Blob([bytes], { type: 'image/png' }), name: `wolfman-doug-${s.score}.png` };
       }
