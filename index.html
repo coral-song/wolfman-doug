@@ -600,13 +600,12 @@
     body.turned .stage-wrap { width: min(100vh, 177.778vw); width: min(100dvh, 177.778vw); }
 
     /* 조작법 안내의 건너뛰기 */
-    #guideSkip { appearance: none; position: absolute; z-index: 13; top: 2%; right: 1.5%; height: 40px; padding: 0 14px; border: 2px solid #ddd3bf; border-radius: 0; background: #1b2140; color: #f1ead9; font: 24px ChipKo, NickFont, system-ui, sans-serif; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    #guideSkip { appearance: none; position: absolute; z-index: 13; top: 19%; right: 3.5%; transform: translateY(-50%); height: max(52px, 11.5cqh); padding: 0 .85em; border: 3px solid #ddd3bf; border-radius: 0; background: #1b2140; color: #f1ead9; font: 24px ChipKo, NickFont, system-ui, sans-serif; font-size: max(24px, round(nearest, 5.2cqh, 12px)); white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     #guideSkip[hidden] { display: none; }
     #guideSkip.ready { background: #f2b63c; border-color: #fff3b8; color: #14121f; }
     #guideSkip:not(.ready):hover { background: #2c3a66; }
     #guideSkip:focus-visible { outline: 2px solid #f2b63c; outline-offset: 2px; }
-    @media (max-height: 420px) { :not(.tall) > * #guideSkip { height: 34px; font-size: 12px; } }
-    .tall #guideSkip { top: -52px; right: 4px; height: 44px; }
+    .tall #guideSkip { top: -80px; right: 20px; transform: none; height: 60px; padding: 0 24px; }
 
     /* 음악 크기 */
     #musicVol { position: relative; z-index: 12; -webkit-tap-highlight-color: transparent; flex: none; width: 250px; aspect-ratio: 114 / 20; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -639,12 +638,6 @@
     .start-scene button { appearance: none; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
     .start-scene button:focus-visible { outline: 2px solid #f2b63c; outline-offset: 2px; }
     .start-scene #btnStartManual { position: absolute; }
-    .start-scene .how { position: absolute; left: var(--sx); bottom: var(--sy); margin: 0; color: #b9c3dc; text-align: left; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s; }
-    .start-scene.on .how { opacity: 1; }
-    .start-scene .ctl { display: inline-flex; align-items: center; gap: .25em; margin: .2em 0 .35em; vertical-align: middle; }
-    .start-scene .dot { display: none; } .start-scene.tall .dot { display: inline; }
-    .start-scene.tall .when { margin-right: .7em; vertical-align: middle; }
-    .start-scene .ctl svg { height: 2.1667em; width: 2em; } .start-scene .ctl i { width: .5em; }
     .start-scene .corner { position: absolute; right: 12px; bottom: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; opacity: 0; pointer-events: none; transition: opacity .2s; }
     .start-scene.on .corner { opacity: 1; pointer-events: auto; }
     .start-scene .tools { display: flex; gap: 10px; }
@@ -653,8 +646,6 @@
     .start-scene .tools button:hover svg { filter: brightness(1.2); }
     .start-scene .cut { display: none; } .start-scene .off .cut { display: inline; }
     .start-scene .vol-slot { padding: 8px 10px; background: #0b0a16; border: 2px solid #ddd3bf; }
-    .start-scene.tall .how { left: 0; right: 0; bottom: auto; top: var(--sy); text-align: center; }
-    .start-scene.tall .gap { display: none; }
     .start-scene.tall .corner { left: 0; right: 0; bottom: 8px; align-items: center; }
 
     /* 일시정지 */
@@ -798,7 +789,6 @@
       <h1>울프맨 더그</h1>
       <button id="btnStartManual" type="button" aria-label="시작하기"></button>
       <button id="btnStartAuto" type="button" hidden>오토모드로 바로 시작</button>
-      <p class="how"><span class="when">타이밍 맞춰서</span><br class="gap" /><span class="ctl" role="img" aria-label="조작: A와 D, 왼쪽과 오른쪽 화살표 키, 화면 좌우 터치"><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M4 3h4v1h1v5H7V7H5v2H3V4h1zM5 4v1h2V4z"/></svg><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M3 3h5v1h1v4H8v1H3zM5 5v2h2V5z"/></svg><i></i><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M5 3h1v2h4v2H6v2H5V8H4V7H3V5h1V4h1z"/></svg><svg viewBox="0 0 12 13" shape-rendering="crispEdges"><path fill="#f1ead9" d="M1 0h10v1h1v10h-1v1H1v-1H0V1h1z"/><path fill="#7c86a0" d="M0 11h1v1h10v-1h1v1h-1v1H1v-1H0z"/><path fill="#1b2140" fill-rule="evenodd" d="M6 3h1v1h1v1h1v2H8v1H7v1H6V7H2V5h4z"/></svg><i></i>터치</span><br />자동 위치추적 공격<br class="gap" /><span class="dot">. </span>헛스윙시 딜레이 있어요</p>
       <div class="corner">
         <div class="vol-slot" hidden></div>
         <div class="tools">
@@ -2299,6 +2289,19 @@
         const hand = document.createElement('canvas');               // 한 장으로 구워 키워야 도트 사이에 금이 안 생김
         hand.width = 13; hand.height = HAND.length;
         HAND.forEach((row, v) => [...row].forEach((c, u) => { if (c !== '.') { const g = hand.getContext('2d'); g.fillStyle = c === '#' ? '#14121f' : '#f6e6cf'; g.fillRect(u, v, 1, 1); } }));
+        // 누른 자리에서 퍼지는 도트 고리 네 컷 (맞게 누름, 너무 빨리 누름). 도트 크기는 손가락과 같음
+        const PRESS_MS = 420, RINGS = [['#fff3b8', '#f2b63c', '#a8772a'], ['#ffd9d0', '#ff6a5c', '#a23a3c']].map(([hi, mid, lo]) => [[[4, 2.5, hi]], [[4, 2.5, hi], [7, 4.5, mid]], [[6, 3.5, mid], [10, 6, mid]], [[9, 5.5, lo], [12, 7.5, lo, 1]]].map((rings) => {
+          const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 26; c.height = 16;
+          for (const [rx, ry, color, gaps] of rings) {
+            const inside = (u, v) => ((u - 12.5) / rx) ** 2 + ((v - 7.5) / ry) ** 2 <= 1;
+            g.fillStyle = color;
+            for (let v = 0; v < 16; v++) for (let u = 0; u < 26; u++) {
+              if (!inside(u, v) || (inside(u - 1, v) && inside(u + 1, v) && inside(u, v - 1) && inside(u, v + 1))) continue;
+              if (!gaps || (u >> 1) % 2) g.fillRect(u, v, 1, 1);      // 마지막 컷은 끊어지며 사라짐
+            }
+          }
+          return c;
+        }));
         let on = false, asked = false, seen = false, passed = false;
         let i = 0, phase = 'come', ms = 0, clock = 0, foe = null, pressed = 0, pressSide = 0, wrong = false;
         try { seen = localStorage.getItem(KEY) === '1'; } catch (err) {}
@@ -2311,7 +2314,7 @@
           foe = enemies[enemies.length - 1];
           Object.assign(foe, { speed: s.speed, y: player.y, laneY: player.y, color: CHAIR_COLORS[n % CHAIR_COLORS.length] });
         }
-        function hit(side, bad) { pressed = 420; pressSide = side; wrong = bad; handleAttackInput(side); }
+        function hit(side, bad) { pressed = PRESS_MS; pressSide = side; wrong = bad; handleAttackInput(side); }
         function to(p) { phase = p; ms = 0; }
         function step(dtMs) {                                        // 이번 프레임에 싸움이 흐를 빠르기를 돌려줌
           const s = SCENES[i];
@@ -2350,9 +2353,9 @@
         }
         function finger(x, y, down, live, k = 5) {
           const dy = down ? 0 : live ? -8 + Math.round(Math.sin(clock / 90)) * 4 : -14;
-          if (down) for (const [r, a] of [[26, 0.9], [44, 0.5]]) {
-            ctx.strokeStyle = wrong ? `rgba(255,106,92,${a})` : `rgba(242,182,60,${a})`; ctx.lineWidth = 5;
-            ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
+          if (down) {
+            const im = RINGS[wrong ? 1 : 0][Math.min(3, Math.floor((PRESS_MS - pressed) / 90))];
+            ctx.drawImage(im, x - im.width / 2 * k, y - im.height / 2 * k, im.width * k, im.height * k);
           }
           ctx.globalAlpha = down || live ? 1 : 0.55;
           ctx.drawImage(hand, x - 4 * k, y - dy, hand.width * k, hand.height * k);
@@ -4983,7 +4986,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         const mk = (w = W, h = H) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
         let img = null, tmp, snap, dim = {};
         // 화면 크기(도트)에 맞춘 자리. 가로는 제목을 왼쪽에, 세로는 제목을 위에 두고 악당을 좁혀 세움
-        function place(w, h, tall, foot) {                                         // foot: 세로에서 START 밑의 설명과 버튼이 차지하는 도트
+        function place(w, h, tall, foot) {                                         // foot: 세로에서 START 밑의 버튼이 차지하는 도트
           if (!tall) { const x = Math.round((w - W) / 2), y = Math.round((h - H) * .6), tx = Math.round(x * .45), ty = Math.round((h - H) * .3); return { w, h, x, y, dx: {}, title1: [tx, ty], title2: [tx, ty], start: [tx, h - H] }; }
           const more = Math.max(0, h - 407 - foot), x = Math.round(w / 2 - 304), y = 111 + Math.round(more * .45), ty = 4 + Math.round(more * .28);
           return { w, h, x, y, dx: { chairA: Math.round(72 - Math.max(0, w - 274) * .5), chairB: -Math.round(46 - Math.max(0, w - 274) * .5) }, title1: [Math.round(w / 2 - 89), ty], title2: [Math.round(w / 2 - 66), ty], start: [Math.round(w / 2 - 68), y + 36 + Math.round(more * .1)] };
@@ -5101,7 +5104,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         const now = () => performance.now() / 1000;
         function fit() {
           if (over) return;
-          const w = VIEW.w(), h = VIEW.h(), dpr = Math.min(4, window.devicePixelRatio || 1), tall = h > w * 1.12, foot = h > 900 ? 140 : 106;
+          const w = VIEW.w(), h = VIEW.h(), dpr = Math.min(4, window.devicePixelRatio || 1), tall = h > w * 1.12, foot = h > 900 ? 100 : 66;
           let k = tall ? Math.min(w / 270, (h - foot) / 407) : Math.min(w / 480, h / 270);                       // 1도트의 크기(px)
           const whole = Math.floor(k * dpr + .02) / dpr; if (whole && whole / k > .93) k = whole;         // 되도록 정수배로 또렷하게
           L = StartScene.place(Math.ceil(w / k), Math.ceil(h / k), tall, Math.ceil(foot / k));
@@ -5113,7 +5116,6 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
           el.style.setProperty('--f', (k < 2 ? 12 : k < 3.4 ? 18 : k < 6 ? 24 : 36) + 'px');
           el.style.setProperty('--b', Math.max(40, Math.round(Math.min(w, h) * .055)) + 'px');
           Object.assign(start.style, { left: px(L.start[0] + 8), top: px(L.start[1] + 226), width: px(122), height: px(39) });
-          el.style.setProperty('--sx', px(L.start[0] + 18)); el.style.setProperty('--sy', tall ? px(L.start[1] + 260) : Math.round(h - (L.start[1] + 228) * k) + 'px');
           paint();
         }
         function paint() {
