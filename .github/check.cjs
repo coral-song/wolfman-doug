@@ -19,7 +19,8 @@ async function open(browser, { pre = '', net = { on: true }, ...opt } = {}) {
     return json(url.includes('runQuery') ? (rows.length ? rows.map((r) => ({ document: doc(r) })) : [{}]) : {});
   });
   await page.clock.install({ time: new Date('2027-01-01T00:00:00Z') });
-  await page.addInitScript("localStorage.setItem('wolfman_doug_guide_seen', '1');" + pre);
+  // 난수를 고정해 KO가 하나도 안 나오는 판 때문에 가끔 실패하지 않게
+  await page.addInitScript("localStorage.setItem('wolfman_doug_guide_seen', '1');" + 'let seed = 1; Math.random = () => (seed = seed * 48271 % 2147483647) / 2147483647;' + pre);
   await page.goto('http://game.test/');
   await page.waitForFunction(() => document.fonts.status === 'loaded');
   const run = async (ms) => { for (let t = 0; t < ms; t += 500) await page.clock.runFor(500); };
