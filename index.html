@@ -1401,7 +1401,8 @@
       let gameState = 'title'; // 'title' | 'playing' | 'gameover'
       let bestScore = 0, beatBest = false, bestUp = false;
       let first = null, crown = '';                                // first: 순위표 1위 점수와 1위 콤보(모르면 null, 비어 있으면 0). crown: 이번 판이 1위인 순위 'score' | 'combo' | 'world' | ''
-      const leaders = (d) => ({ score: d.score.top.length ? d.score.top[0].score : 0, combo: d.combo.top.length ? d.combo.top[0].combo : 0 });
+      let reign = '';                                              // 지금 순위표 1위인 순위: 'score' | 'combo' | 'world' | ''. 뺏기면 ''
+      const leaders = (d) => { const [a, b] = [d.score, d.combo].map((x) => !!x.mine && x.mine.rank === 1); reign = a && b ? 'world' : a ? 'score' : b ? 'combo' : ''; return { score: d.score.top.length ? d.score.top[0].score : 0, combo: d.combo.top.length ? d.combo.top[0].combo : 0 }; };
       function askFirst(starting) {                                // 쓰러지는 동안 물어 둠. 판을 시작할 때는 아직 모를 때만. 1위를 넘은 것 같으면 새로 읽어 확인
         if (RANK_STORE && !(starting && first)) RANK_STORE.load(0, 0, !starting && first && (score > first.score || maxCombo > first.combo)).then((d) => { first = leaders(d); }).catch(() => {});
       }
@@ -1410,35 +1411,47 @@
       // 월드 & VFX 상태
       let player, enemies, dustPuffs, floatTexts;
       let camX, score, combo, maxCombo, koCount, comboScale;
-      // === 업적 배지: 이 기기에만 저장. 새로 넣을 때는 LIST에 한 줄 (stat은 now()의 이름) ===
+      // === 업적 배지: 이 기기에만 저장. 한 판에 한 번만 세고, 횟수가 steps에 닿을 때마다 동, 은, 금으로 색이 바뀜 ===
       const BADGES = (() => {
-        const KEY = 'wolfman_doug_badges_v1';
-        const LIST = [                                               // tier: 0 동, 1 은, 2 금
-          { id: 'combo10', name: '몸풀기', how: '10콤보', tier: 0, stat: 'combo', goal: 10 },
-          { id: 'total100', name: '링의 단골', how: '모두 합쳐 100 KO', tier: 0, stat: 'total', goal: 100 },
-          { id: 'combo50', name: '쉴 틈 없이', how: '50콤보', tier: 1, stat: 'combo', goal: 50 },
-          { id: 'boss1', name: '고철 수거', how: '보스 KO', tier: 1, stat: 'boss', goal: 1 },
-          { id: 'clean30', name: '철벽', how: '안 맞고 30 KO', tier: 1, stat: 'clean', goal: 30 },
-          { id: 'combo100', name: '늑대의 밤', how: '100콤보', tier: 2, stat: 'combo', goal: 100 },
-          { id: 'boss2', name: '폐차장 주인', how: '한 판에 보스 2번 KO', tier: 2, stat: 'boss', goal: 2 },
-          { id: 'total1000', name: '울프맨', how: '모두 합쳐 1,000 KO', tier: 2, stat: 'total', goal: 1000 }
+        const KEY = 'wolfman_doug_badges_v1', LEVEL = ['아직', '동', '은', '금'];
+        const LIST = [                                               // stat이 goal에 닿은 판을 셈. goal이 없으면 stat 자체를 셈
+          { id: 'combo10', name: '몸풀기', how: '10콤보', stat: 'combo', goal: 10, steps: [1, 30, 100] },
+          { id: 'combo50', name: '쉴 틈 없이', how: '50콤보', stat: 'combo', goal: 50, steps: [1, 10, 30] },
+          { id: 'boss1', name: '고철 수거', how: '보스 KO', stat: 'boss', goal: 1, steps: [1, 10, 30] },
+          { id: 'clean30', name: '철벽', how: '안 맞고 30 KO', stat: 'clean', goal: 30, steps: [1, 10, 30] },
+          { id: 'edge10', name: '벼랑 끝', how: '마지막 라이프로 10 KO', stat: 'edge', goal: 10, steps: [1, 10, 30] },
+          { id: 'combo100', name: '늑대의 밤', how: '100콤보', stat: 'combo', goal: 100, steps: [1, 3, 10] },
+          { id: 'boss2', name: '폐차장 주인', how: '한 판에 보스 2번', stat: 'boss', goal: 2, steps: [1, 3, 10] },
+          { id: 'total', name: '울프맨', how: '모두 합친 KO', stat: 'total', steps: [100, 1000, 5000] }
         ];
-        let got = [], total = 0, boss = 0, clean = 0, fresh = [];      // boss: 이번 판에 잡은 보스, clean: 마지막으로 맞은 뒤의 KO, fresh: 이번 판에 새로 딴 배지
-        try { const s = JSON.parse(recall(KEY)); got = LIST.map((b) => b.id).filter((id) => s.got.includes(id)); total = Math.max(0, Math.floor(Number(s.total))) || 0; } catch (err) {}
-        const save = () => remember(KEY, JSON.stringify({ got, total }));
+        let times = {}, total = 0, run = {}, done = [], fresh = [];    // run: 이번 판의 기록, done: 이번 판에 이미 센 것, fresh: 이번 판에 색이 오른 것
+        const whole = (n) => Math.max(0, Math.floor(Number(n))) || 0;
+        try { const s = JSON.parse(recall(KEY)); total = whole(s.total); for (const b of LIST) times[b.id] = whole(s.times[b.id]); } catch (err) {}
+        const save = () => remember(KEY, JSON.stringify({ times, total }));
+        const count = (b) => b.goal ? times[b.id] || 0 : total, level = (b) => b.steps.filter((n) => count(b) >= n).length;
         const counts = () => !autoUsed && !GUIDE.on();
         function check() {
-          const now = { combo: bestCombo, total, boss, clean };
-          for (const b of LIST) if (!got.includes(b.id) && now[b.stat] >= b.goal) { got.push(b.id); fresh.push(b.id); save(); }
+          for (const b of LIST) if (b.goal && !done.includes(b.id) && run[b.stat] >= b.goal) {
+            const was = level(b); times[b.id] = count(b) + 1; done.push(b.id); save();
+            if (level(b) > was) fresh.push(b.id);
+          }
         }
         return {
-          hit() { if (counts()) check(); },
-          ko(isBoss) { if (!counts()) return; total++; clean++; if (isBoss) boss++; save(); check(); },
-          hurt() { clean = 0; },
-          reset() { boss = clean = 0; fresh = []; check(); fresh = []; },   // 업적이 생기기 전에 세운 최고 콤보도 쳐 줌
+          hit() { if (!counts()) return; run.combo = Math.max(run.combo, combo); check(); },
+          ko(isBoss) {
+            if (!counts()) return;
+            const b = LIST.find((x) => !x.goal), was = level(b);
+            total++; run.clean++; if (isBoss) run.boss++; if (player.hp === 1) run.edge++;
+            save(); check(); if (level(b) > was) fresh.push(b.id);
+          },
+          hurt() { run.clean = 0; },
+          reset() {
+            run = { combo: 0, boss: 0, clean: 0, edge: 0 }; done = []; fresh = [];
+            for (const b of LIST) if (b.stat === 'combo' && !times[b.id] && bestCombo >= b.goal) { times[b.id] = 1; save(); }   // 업적이 생기기 전에 세운 최고 콤보도 한 번으로 쳐 줌
+          },
           fresh: () => fresh.length > 0,
-          sum: () => `${LIST.length}개 중 ${got.length}개 달성`,
-          view: () => LIST.map((b, i) => ({ ...b, icon: i, got: got.includes(b.id), fresh: fresh.includes(b.id), how: b.stat === 'total' && !got.includes(b.id) ? `모두 합쳐 ${total}/${b.goal.toLocaleString('en-US')} KO` : b.how }))
+          sum: () => `${LIST.length}개 중 ${LIST.filter(level).length}개 달성`,
+          view: () => LIST.map((b, i) => { const n = level(b), next = b.steps[n]; return { name: b.name, how: b.how, icon: i, level: n, color: LEVEL[n], fresh: fresh.includes(b.id), left: next ? `${count(b).toLocaleString('en-US')}/${next.toLocaleString('en-US')}` : 'MAX' }; })
         };
       })();
       const COMBO_KEY = 'wolfman_doug_best_combo_v2';
@@ -2030,15 +2043,23 @@ function drawInfo(g, st) {                                     // 이름판, 결
     if (L.hot[i] && t > 0.2) for (let m = 0; m < 3; m++) { const T = 1.3 + m * 0.55, u = (t + i * 0.7 + m * 0.45) / T, n = Math.floor(u), z = 2 + hash(n, m + 7) * 2.6; twinkle(g, 121 - L.hot[i] * hash(n, m + 4), y + 3 + hash(n, m + 11) * 6, (u % 1) * T / (0.2 + z * 0.05), z); }   // 새 기록은 숫자가 반짝임
   });
 }
+const REIGN = { score: ['#ffe9a0', '#d98a1e', '#8a4a16'], combo: ['#ffb85a', '#e8501e', '#8a1c1c'], world: ['#ffffff', '#8e9cbc', '#3c4566'] };   // 1위 이름판의 밝은 줄, 바탕, 그늘
 let L = null;                                                // 모든 시안이 같이 쓰는 그림
 function buildLayers(logo, s) {
   SKIP = drawSkip(); setTone(s.crown); if (s.champ) dressBelt(s.crown);
   const art = layer(CW, CH, (g) => { R(g, C.ink, 7, 7, 118, 90); scene(g, 8, 8, 116, 88, { moonX: 60, moonY: s.champ ? 25 : 30, moonR: s.champ ? 28 : 34 }); });
-  const drawPlate = (nick) => layer(CW * 2, CH * 2, (g) => {
+  const drawPlate = (nick, reign) => layer(CW * 2, CH * 2, (g) => {
     const name = plateName(nick && clean(nick)), more = Math.max(0, Math.min(22, Math.ceil(name.width / 2) - 69));   // 긴 이름은 이름판을 오른쪽으로 늘림
+    const [hi, mid, lo] = reign ? REIGN[reign] : ['#ff6a5a', '#c4253a', '#6a1430'];
     g.scale(2, 2); g.imageSmoothingEnabled = false;
+    if (reign && !s.champ) {                                   // 지금 순위표 1위: 이름판 색이 바뀌고 위에 왕관 깃발. 1위 카드에서는 벨트를 가리지 않게 색만
+      const tag = letters(strokes({ score: '점수 1위', combo: '콤보 1위', world: '통합 1위' }[reign], KO, 24, 0, 0), 1, 1, C.ink, () => '#ffffff'), w = Math.ceil(tag.width / 2) + 21;
+      R(g, C.ink, 4, 75, w + 2, 16); R(g, hi, 5, 76, w, 1); R(g, lo, 5, 77, w, 13);
+      ['#...#...#', '##..#..##', '###.#.###', '#########', '#########', '.........', '#########'].forEach((row, y) => { for (let x = 0; x < 9; x++) if (row[x] === '#') { R(g, C.ink, 9 + x, 80 + y, 1, 2); R(g, y < 4 ? '#fff1b8' : '#ffd97a', 8 + x, 79 + y, 1, 1); } });
+      half(g, tag, 21, Math.round(83 - tag.height / 4));
+    }
     for (let i = 0; i < 17; i++) R(g, C.ink, 4, 90 + i, 101 + more - (i >> 1), 1);
-    for (let i = 0; i < 15; i++) R(g, i < 1 ? '#ff6a5a' : i > 12 ? '#6a1430' : '#c4253a', 4, 91 + i, 99 + more - (i >> 1), 1);
+    for (let i = 0; i < 15; i++) R(g, i < 1 ? hi : i > 12 ? lo : mid, 4, 91 + i, 99 + more - (i >> 1), 1);
     half(g, name, 24, 92); g.drawImage(logo, 5, 90);
     R(g, C.ink, 7, 109, 118, 48);
     for (let y = 0; y < 46; y++) for (let x = 0; x < 116; x++) {                       // 비스듬히 잘린 가죽 줄무늬 칸
@@ -2051,7 +2072,7 @@ function buildLayers(logo, s) {
     const lab = boldLabel(a), n = numerals(b, hot);
     g.drawImage(lab, 22, Math.round(18 - lab.height / 2)); g.drawImage(n, 244 - n.width, Math.round(19 - n.height / 2));
   }));
-  L = { art, plate: drawPlate(s.nick), drawPlate, rows, hot: [0, s.crown === 'score' || s.crown === 'world' ? 40 : s.up ? 16 : 0, 0, s.crown === 'combo' || s.crown === 'world' ? 24 : s.comboUp ? 16 : 0], logo, shade: tinted(POSE, 'rgba(20,8,24,.5)'), champ: !!s.champ, title: s.crown === 'world' ? bigTitle(['WORLD', 'CHAMPION!'], 26, 'world') : s.crown === 'combo' ? bigTitle(['UNSTOPPABLE!'], 29, 'combo') : bigTitle(s.champ ? ['NEW', 'CHAMPION!'] : ['RING', 'THE', 'BELL!'], s.champ ? 29 : 32),
+  L = { art, plate: drawPlate(s.nick, s.reign), drawPlate, rows, hot: [0, s.crown === 'score' || s.crown === 'world' ? 40 : s.up ? 16 : 0, 0, s.crown === 'combo' || s.crown === 'world' ? 24 : s.comboUp ? 16 : 0], logo, shade: tinted(POSE, 'rgba(20,8,24,.5)'), champ: !!s.champ, title: s.crown === 'world' ? bigTitle(['WORLD', 'CHAMPION!'], 26, 'world') : s.crown === 'combo' ? bigTitle(['UNSTOPPABLE!'], 29, 'combo') : bigTitle(s.champ ? ['NEW', 'CHAMPION!'] : ['RING', 'THE', 'BELL!'], s.champ ? 29 : 32),
     champShade: s.champ ? CHAMP.map((c) => tinted(c, 'rgba(20,8,24,.5)')) : null };
 }
 
@@ -2314,10 +2335,10 @@ let BD = null;
 // ── 업적 배지: 16도트 네모. 못 딴 것은 어두운 칸에 검은 실루엣 ──
 const BADGE_ICONS = [
   '..........|..#..###..|.##.#...#.|..#.#...#.|..#.#...#.|..#.#...#.|..#.#...#.|.###.###..|..........|..........',
-  '..........|..######..|.########.|.#.#.#.##.|.########.|.########.|..#######.|..######..|..######..|..........',
   '..........|.###..##..|.#...#..#.|.###.#..#.|...#.#..#.|...#.#..#.|.#.#.#..#.|..#...##..|..........|..........',
   '#........#|##......##|##########|##########|#..####..#|##########|.########.|.#.#..#.#.|..######..|..........',
   '.########.|.########.|.###..###.|.##....##.|.###..###.|.########.|..######..|...####...|....##....|..........',
+  '..........|.##...##..|####..###.|####.#####|#####.####|.###.####.|..###.##..|...#.##...|....##....|..........',
   '.....#....|....##....|...###....|..####.#..|..#######.|.########.|.###.####.|.##...###.|..##..##..|...####...',
   '.########.|##########|##..##..##|##..##..##|##########|.###..###.|..######..|..#.##.#..|..#.##.#..|..........',
   '..........|#...##...#|##..##..##|###.##.###|##########|##########|.########.|..........|.########.|..........'
@@ -2325,10 +2346,10 @@ const BADGE_ICONS = [
 const BADGE_TONES = [['#ffb37a', '#a8522a'], ['#e6eefc', '#6d7fa6'], ['#fff1b8', '#d98a1e']];
 function badge(b) {
   return layer(16, 16, (g) => {
-    const [edge, fill] = b.got ? BADGE_TONES[b.tier] : ['#4a4658', '#262334'], dots = (x, y, col) => BADGE_ICONS[b.icon].split('|').forEach((row, j) => { for (let i = 0; i < 10; i++) if (row[i] === '#') R(g, col, x + i, y + j, 1, 1); });
+    const [edge, fill] = b.level ? BADGE_TONES[b.level - 1] : ['#4a4658', '#262334'], dots = (x, y, col) => BADGE_ICONS[b.icon].split('|').forEach((row, j) => { for (let i = 0; i < 10; i++) if (row[i] === '#') R(g, col, x + i, y + j, 1, 1); });
     R(g, C.ink, 1, 0, 14, 16); R(g, C.ink, 0, 1, 16, 14); R(g, b.fresh ? '#ffffff' : edge, 1, 1, 14, 14); R(g, fill, 2, 2, 12, 12);
-    if (b.got) dots(3, 4, '#1e1222');
-    dots(3, 3, b.got ? '#ffffff' : '#0b0a16');
+    if (b.level) dots(3, 4, '#1e1222');
+    dots(3, 3, b.level ? '#ffffff' : '#0b0a16');
   });
 }
 const clean = (s) => [...String(s)].filter((ch) => /[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9 ]/.test(ch)).join('').trim() || '?';
@@ -2382,8 +2403,9 @@ function buildBoard(d, w, rh) {                                // d: { state, by
     const th = Math.floor(band), icon = band >= 16 ? 32 : Math.min(24, th * 2);                       // 아이콘은 반 도트 단위 크기
     list.forEach((b, i) => out.push({ y: TAB + y0 + Math.round(i * band), h: th, c: layer(W2, th * 2, (g) => {
       g.imageSmoothingEnabled = false; g.drawImage(badge(b), 10, Math.round(th - icon / 2), icon, icon);
-      const text = (str, x, right, col, max) => { const m = letters(fitText(str, NICK, koSize, max), 1, 1, '#0c0710', () => col); g.drawImage(m, right ? x - m.width : x, Math.round(th - m.height / 2)); };
-      text(b.name, 48, false, b.fresh ? '#ffffff' : b.got ? '#ffd97a' : '#a99aa6', W2 * 0.36); text(b.how, sr, true, b.got ? '#f1ead9' : '#a99aa6', W2 * 0.64 - 66);
+      const text = (str, x, right, col, max, size) => { const m = letters(fitText(str, NICK, size, max), 1, 1, '#0c0710', () => col); g.drawImage(m, Math.round(right ? x - m.width : x), Math.round(th - m.height / 2)); return m.width; };
+      const used = Math.max(60, text(b.left, sr, true, b.level ? BADGE_TONES[b.level - 1][0] : '#a99aa6', W2 * 0.33, koSize)) + 10;
+      const named = text(b.name, 48, false, b.fresh ? '#ffffff' : b.level ? '#ffd97a' : '#a99aa6', W2 * 0.29, koSize); text(b.how, sr - used, true, b.level ? '#f1ead9' : '#a99aa6', sr - used - named - 56, 18);
     }) }));
   }
   if (under) out.push({ c: line(under, rows.length, under.rank), y: TAB + bot, me: 1 });
@@ -2531,8 +2553,8 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         drawView,
         setBoard(d) { bdata = d; if (sheetView) this.openView(sheetView.cv, sheetView.w, sheetView.rh, sheetView.px, sheetView.time); },
         replayBoard(from = 0) { boardFrom = Math.max(0, clock() - (L.champ ? LAND : TT.land) - 0.95) - from; },   // from: 이만큼 지난 때부터 (탭을 바꿀 때는 줄만 다시 들어옴)
-        openView(el, w, rh, px, time) { const b = buildBoard(bdata, w, rh), d = window.devicePixelRatio || 1; el.width = b.w * px; el.height = b.h * px; el.style.width = el.width / d + 'px'; el.style.height = el.height / d + 'px'; sheetView = { cv: el, w, rh, px, time, b }; placeTabs(el.nextElementSibling, 0, 0, b, px / d); el.setAttribute('aria-label', bdata.by === 'badge' ? '업적. ' + bdata.badges.map((b) => `${b.name}, ${b.how}, ${b.got ? '달성' : '아직'}`).join('. ') : (bdata.by === 'combo' ? '콤보 순위표. ' : '점수 순위표. ') + (bdata.top || []).map((r, i) => `${i + 1}위 ${r.nick} ${bdata.by === 'combo' ? r.combo + '콤보' : r.score + '점'}`).join(', ')); drawView(); },
-        canvas: cv, button,  build: buildLayers, images: [...BIG, ...CHAMP_SRC], rename(nick) { if (L) L.plate = L.drawPlate(nick); }, layout, play, skip, stop, hush, loadSounds, savedCard,
+        openView(el, w, rh, px, time) { const b = buildBoard(bdata, w, rh), d = window.devicePixelRatio || 1; el.width = b.w * px; el.height = b.h * px; el.style.width = el.width / d + 'px'; el.style.height = el.height / d + 'px'; sheetView = { cv: el, w, rh, px, time, b }; placeTabs(el.nextElementSibling, 0, 0, b, px / d); el.setAttribute('aria-label', bdata.by === 'badge' ? '업적. ' + bdata.badges.map((b) => `${b.name}, ${b.how}, ${b.color}, ${b.left}`).join('. ') : (bdata.by === 'combo' ? '콤보 순위표. ' : '점수 순위표. ') + (bdata.top || []).map((r, i) => `${i + 1}위 ${r.nick} ${bdata.by === 'combo' ? r.combo + '콤보' : r.score + '점'}`).join(', ')); drawView(); },
+        canvas: cv, button,  build: buildLayers, images: [...BIG, ...CHAMP_SRC], rename(nick, reign) { if (L) L.plate = L.drawPlate(nick, reign); }, layout, play, skip, stop, hush, loadSounds, savedCard,
         isReady: () => ready, covers: () => raf !== 0 && clock() > 0.3 };
       })();
 
@@ -2680,7 +2702,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         }
         async function load(retry) {                             // retry: 실패하면 바로 한 번 더
           const my = ++token;
-          try { const d = { state: 'ok', ...await RANK_STORE.load(run ? run.score : 0, run ? run.combo : 0) }; if (my !== token) return; failed = false; first = leaders(d); if (JSON.stringify(d) === JSON.stringify(data)) return; data = d; }
+          try { const d = { state: 'ok', ...await RANK_STORE.load(run ? run.score : 0, run ? run.combo : 0) }; if (my !== token) return; failed = false; first = leaders(d); showReign(); if (JSON.stringify(d) === JSON.stringify(data)) return; data = d; }
           catch (err) { if (my !== token) return; if (retry) return load(); failed = true; if (data.state === 'ok') return; data = { state: 'error' }; }   // 이미 받은 순위가 있으면 그대로 둠
           paint();
         }
@@ -2711,7 +2733,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
           try {
             await RANK_STORE.submit({ nick, score: r.score, combo: r.combo });
             saved = { nick }; remember(KEY, JSON.stringify(saved)); remember(LEFT, '{}');
-            if (goStats && run === r) { goStats.nick = nick; GO.rename(nick); label(goStats); prepareSave(goStats); }   // 보고 있는 카드와 저장 그림도 바로 새 이름으로
+            if (goStats && run === r) { goStats.nick = nick; GO.rename(nick, goStats.reign); label(goStats); prepareSave(goStats); }   // 보고 있는 카드와 저장 그림도 바로 새 이름으로
             if (picked === 'badge') picked = ''; if (run === r) picked = by();                      // 등록한 뒤에도 보던 순위 그대로
             r.sent = true; if (run !== r) return;
             form.hidden = true; input.blur(); await load(); GO.replayBoard();
@@ -2750,9 +2772,13 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         };
       })();
 
-      function label(s) { goCards.setAttribute('aria-label', `${s.nick || '울프맨 더그'}, 최종 점수 ${s.score}, 최고 점수 ${s.best}, 이번 콤보 ${s.combo}, 최고 콤보 ${s.bestCombo}`); }
+      function label(s) { goCards.setAttribute('aria-label', `${s.nick || '울프맨 더그'}${s.reign ? { score: ', 점수 1위', combo: ', 콤보 1위', world: ', 통합 1위' }[s.reign] : ''}, 최종 점수 ${s.score}, 최고 점수 ${s.best}, 이번 콤보 ${s.combo}, 최고 콤보 ${s.bestCombo}`); }
+      function showReign() {                                       // 순위를 새로 읽어 1위가 되었거나 뺏겼으면 보고 있는 카드와 저장 그림을 고침
+        if (!goStats || goStats.reign === reign) return;
+        goStats.reign = reign; GO.rename(goStats.nick, reign); label(goStats); prepareSave(goStats);
+      }
       function showCards() {
-        goStats = { nick: RANK.on() ? RANK.nick() : '', score, combo: maxCombo, best: bestScore, champ: beatBest, crown, up: crown === 'score' || crown === 'world' || bestUp, bestCombo, comboUp: crown === 'combo' || crown === 'world' || (!autoUsed && comboToBeat > 0 && maxCombo > comboToBeat) };
+        goStats = { nick: RANK.on() ? RANK.nick() : '', reign, score, combo: maxCombo, best: bestScore, champ: beatBest, crown, up: crown === 'score' || crown === 'world' || bestUp, bestCombo, comboUp: crown === 'combo' || crown === 'world' || (!autoUsed && comboToBeat > 0 && maxCombo > comboToBeat) };
         gameOverOverlay.querySelector('h2').textContent = { score: 'NEW CHAMPION!', combo: 'UNSTOPPABLE!', world: 'WORLD CHAMPION!' }[crown] || 'RING THE BELL!';
         const s = goStats;
         goReady.then(() => {

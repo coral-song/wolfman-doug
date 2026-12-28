@@ -14,8 +14,9 @@ async function open(browser, { pre = '', net = { on: true }, ...opt } = {}) {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
     calls.push({ url, body: r.request().postDataJSON() });
     if (url.includes('signUp')) return json({ localId: 'me', refreshToken: 'r', idToken: 't', expiresIn: '3600' });
-    if (url.includes('/scores/')) return json({}, 404);
-    return json(url.includes('runQuery') ? [{}] : {});               // 빈 순위표
+    const doc = ([id, score, combo]) => ({ name: 'x/scores/' + id, fields: { nick: { stringValue: id }, score: { integerValue: String(score) }, combo: { integerValue: String(combo) }, at: { timestampValue: '2027-01-01T00:00:00Z' } } }), rows = net.rows || [];   // rows: 높은 것부터 [uid, 점수, 콤보]. 안 주면 빈 순위표
+    if (url.includes('/scores/')) { const mine = rows.find((r) => url.endsWith('/' + r[0])); return mine ? json(doc(mine)) : json({}, 404); }
+    return json(url.includes('runQuery') ? (rows.length ? rows.map((r) => ({ document: doc(r) })) : [{}]) : {});
   });
   await page.clock.install({ time: new Date('2027-01-01T00:00:00Z') });
   await page.addInitScript("localStorage.setItem('wolfman_doug_guide_seen', '1');" + pre);
@@ -73,16 +74,25 @@ const TESTS = {
     assert.deepStrictEqual(g.errors, []);
   },
   async '업적이 기기에 남고, 시작 화면과 결과 화면에서 열림'(b) {
-    const g = await open(b, { net: { on: false }, pre: "localStorage.setItem('wolfman_doug_best_combo_v2', '60'); localStorage.getItem('wolfman_doug_badges_v1') || localStorage.setItem('wolfman_doug_badges_v1', JSON.stringify({ got: ['없는 것'], total: 99 }));" });
+    const g = await open(b, { net: { on: false }, pre: "localStorage.setItem('wolfman_doug_best_combo_v2', '60'); localStorage.getItem('wolfman_doug_badges_v1') || localStorage.setItem('wolfman_doug_badges_v1', JSON.stringify({ times: { combo50: 9, 없는것: 5 }, total: 99 }));" });
     const saved = () => g.page.evaluate(() => JSON.parse(localStorage.getItem('wolfman_doug_badges_v1'))), text = (sel) => g.page.locator(sel).getAttribute('aria-label');
     await g.run(6000); await g.click('#btnBadges'); await g.until('#rankSheet:not([hidden])', 3000);
-    assert.match(await text('#rankCanvas'), /몸풀기, 10콤보, 달성.*모두 합쳐 99\/100 KO, 아직/); assert.strictEqual(await g.page.locator('#rankSheet .rank-tabs:not([hidden])').count(), 0);
+    assert.match(await text('#rankCanvas'), /몸풀기, 10콤보, 동, 1\/30\. 쉴 틈 없이, 50콤보, 동, 9\/10\..*모두 합친 KO, 아직, 99\/100/); assert.strictEqual(await g.page.locator('#rankSheet .rank-tabs:not([hidden])').count(), 0);
     await g.page.keyboard.press('Escape'); assert.strictEqual(await g.page.locator('#rankSheet:not([hidden])').count(), 0);
     await g.start(); await SPAM(g.page, g.run); await g.over(); await g.run(1000);
-    const s = await saved(); assert(s.total > 99); assert.deepStrictEqual(s.got, ['combo10', 'combo50', 'total100']);
+    const s = await saved(); assert(s.total > 99); assert.strictEqual(s.times.combo50, 9); assert.strictEqual(s.times.boss1, 0);
     assert.strictEqual(await g.page.locator('#goBadges canvas.fresh').count(), 1); assert.match(await text('#goBadges'), /8개 중 3개 달성/);
     assert.strictEqual(await g.page.locator('#goTabs [data-by=badge][aria-pressed=true]').count(), 1);
     await g.page.reload(); assert.deepStrictEqual(await saved(), s);
+    assert.deepStrictEqual(g.errors, []);
+  },
+  async '순위표 1위 표시는 뺏기면 카드에서 사라짐'(b) {
+    const g = await open(b, { net: { on: true, rows: [['me', 900000, 900], ['other', 100, 2]] }, pre: `localStorage.setItem('wolfman_doug_player_v2', '{"uid":"me","refresh":"r"}');` });
+    const card = () => g.page.locator('#goCards').getAttribute('aria-label');
+    await g.start(); await g.over(); assert.match(await card(), /통합 1위/);
+    g.net.rows = [['other', 950000, 950], ['me', 900000, 900]];
+    await g.page.clock.fastForward(301000); await g.click('#btnRestart'); await g.run(500); await g.over(); await g.run(1000);
+    assert.doesNotMatch(await card(), /1위/);
     assert.deepStrictEqual(g.errors, []);
   },
   async '오토모드 판은 업적에 치지 않음'(b) {
