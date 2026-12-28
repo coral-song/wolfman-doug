@@ -408,7 +408,7 @@
         LANE_Y_MIN: 540 * 0.56,
         LANE_Y_MAX: 540 * 0.89,
         VIRTUAL_LANES: 6,
-        ATTACK_REACH: 165,        // 바닥의 < > 표시. 이보다 멀면 헛스윙
+        ATTACK_REACH: 180,        // 바닥의 < > 표시. 이보다 멀면 헛스윙. 적의 공격이 닿는 거리(가장 긴 것 174)보다 늘 길어야 함
         ATTACK_SNAP_OFFSET: 61,   // 도트 주먹(48px), 발끝(56px)이 적 몸 앞면에 닿는 거리
         ENEMY_ATTACK_RANGE: 63,   // 적이 멈춰서 선딜을 시작하는 X 거리
         ENEMY_GAP: 200,           // 같은 방향 적끼리 X 간격의 기준 (적마다 0.45~2.35배로 다름)
@@ -2870,6 +2870,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
               break;
             case 'windup':
               e.facing = dir;
+              if (dist > BOSS.REACH + 14) { set(e, 'charge'); break; }   // 더그가 멀어지면 허공을 치지 않고 다시 쫓아감
               e.windLeft -= dtMs * (player.state === 'whiff' ? CONFIG.WHIFF_RUSH : 1);
               if (e.windLeft <= 0) {
                 set(e, 'strike');
@@ -3220,7 +3221,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
             const line = [];
             for (const e of enemies) {
               e.inMs = e.state === 'alive' && !e.ghost && Math.abs(e.x - player.x) <= CONFIG.ATTACK_REACH ? (e.inMs || 0) + dtMs : 0;
-              if (!winding(e)) { e.queued = false; continue; }
+              if (!winding(e) || !e.inMs) { e.queued = false; continue; }   // 사거리 밖으로 나갔다 오면 NOTICE_MS를 새로 줌
               if (!e.queued) {                                      // 앞에 다른 적이 서 있으면 그 적부터 쳐야 하므로 그만큼 늦게 닿음
                 e.queued = true;
                 const side = e.x >= player.x ? 1 : -1, d = Math.abs(e.x - player.x);
@@ -3376,7 +3377,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
               if (e.atkState === 'windup') {
                 // 선딜: 제자리에서 팔을 들었다가 내려침 (판정은 X 거리만)
                 e.atkTimer -= dtMs * (player.state === 'whiff' ? CONFIG.WHIFF_RUSH : 1);
-                if (e.atkTimer <= 0) {
+                if (e.atkTimer <= 0 && (e.queued || dist > e.reach + 12)) {   // 막 사거리에 들어온 적은 차례를 받은 뒤에
                   e.atkState = 'recover';
                   TURNS.landed();
                   e.atkTimer = CONFIG.ENEMY_RECOVER_MS;
