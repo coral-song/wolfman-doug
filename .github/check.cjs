@@ -74,14 +74,14 @@ const TESTS = {
     assert.deepStrictEqual(g.errors, []);
   },
   async '업적이 기기에 남고, 시작 화면과 결과 화면에서 열림'(b) {
-    const g = await open(b, { net: { on: false }, pre: "localStorage.setItem('wolfman_doug_best_combo_v2', '60'); localStorage.getItem('wolfman_doug_badges_v1') || localStorage.setItem('wolfman_doug_badges_v1', JSON.stringify({ times: { combo50: 9, 없는것: 5 }, total: 99 }));" });
+    const g = await open(b, { net: { on: false }, pre: "localStorage.setItem('wolfman_doug_best_combo_v2', '60'); localStorage.getItem('wolfman_doug_badges_v1') || localStorage.setItem('wolfman_doug_badges_v1', JSON.stringify({ clean: 0, boss: 10, dodge: '3' }));" });
     const saved = () => g.page.evaluate(() => JSON.parse(localStorage.getItem('wolfman_doug_badges_v1'))), text = (sel) => g.page.locator(sel).getAttribute('aria-label');
     await g.run(6000); await g.click('#btnBadges'); await g.until('#rankSheet:not([hidden])', 3000);
-    assert.match(await text('#rankCanvas'), /쉴 틈 없이, 50콤보, 동, 9\/10\..*모두 합친 KO, 아직, 99\/100/); assert.strictEqual(await g.page.locator('#rankSheet .rank-tabs:not([hidden])').count(), 0);
+    assert.match(await text('#rankCanvas'), /한 판 최고 콤보 60, 은\. 철벽, 안 맞고 KO 0, 아직\. 고철 수거, 보스 KO 10, 은\. 종이 한 장, 한 판 회피 3, 동/); assert.strictEqual(await g.page.locator('#rankSheet .rank-tabs:not([hidden])').count(), 0);
     await g.page.keyboard.press('Escape'); assert.strictEqual(await g.page.locator('#rankSheet:not([hidden])').count(), 0);
     await g.start(); await SPAM(g.page, g.run); await g.over(); await g.run(1000);
-    const s = await saved(); assert(s.total > 99); assert.strictEqual(s.times.combo50, 9); assert.strictEqual(s.times.boss1, 0);
-    assert.strictEqual(await g.page.locator('#goBadges canvas.fresh').count(), 1); assert.match(await text('#goBadges'), /5개 중 2개 달성/);
+    const s = await saved(); assert(s.clean > 0); assert.strictEqual(s.boss, 10);
+    assert.match(await text('#goBadges'), /4개 중 3개 달성/); await g.click('#goBadges');
     assert.strictEqual(await g.page.locator('#goTabs [data-by=badge][aria-pressed=true]').count(), 1);
     await g.page.reload(); assert.deepStrictEqual(await saved(), s);
     assert.deepStrictEqual(g.errors, []);
