@@ -836,6 +836,7 @@
       // 나무 테이블 거구: 움직임과 시간 값. 그림은 아래 GIANT
       const TABLE = {
         SPEED: 84,
+        FRONT: 40,          // 테이블이 몸 앞으로 나온 만큼 더그가 더 멀리서 침. 앞면은 닿을 듯한데 헛스윙이 나지 않게
         SNAP: 102,          // 맞을 때 주인공이 서는 거리. 막타는 테이블이 없으니 더 붙음
         SNAP_KO: 102,
         WINDUP_MS: 440, HURT_MS: 300,
@@ -2995,12 +2996,13 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
         };
       })();
 
+      const inReach = (e) => Math.abs(e.x - player.x) <= CONFIG.ATTACK_REACH + (e.type === 'table' ? TABLE.FRONT : 0);
       function findTarget(dir) {
         let best = null, bestDist = Infinity;
         for (const e of enemies) {
           if (e.state !== 'alive' || e.ghost) continue;   // ghost: 보스가 지나치거나 밀려나는 중
           const dx = (e.x - player.x) * dir;
-          if (dx >= -14 && dx <= CONFIG.ATTACK_REACH && Math.abs(dx) < bestDist) { bestDist = Math.abs(dx); best = e; }
+          if (dx >= -14 && inReach(e) && Math.abs(dx) < bestDist) { bestDist = Math.abs(dx); best = e; }
         }
         return best;
       }
@@ -3220,7 +3222,7 @@ function drawBoard(g, b, X, Y, t) {                            // t: 나타나�
             since += dtMs;
             const line = [];
             for (const e of enemies) {
-              e.inMs = e.state === 'alive' && !e.ghost && Math.abs(e.x - player.x) <= CONFIG.ATTACK_REACH ? (e.inMs || 0) + dtMs : 0;
+              e.inMs = e.state === 'alive' && !e.ghost && inReach(e) ? (e.inMs || 0) + dtMs : 0;
               if (!winding(e) || !e.inMs) { e.queued = false; continue; }   // 사거리 밖으로 나갔다 오면 NOTICE_MS를 새로 줌
               if (!e.queued) {                                      // 앞에 다른 적이 서 있으면 그 적부터 쳐야 하므로 그만큼 늦게 닿음
                 e.queued = true;
