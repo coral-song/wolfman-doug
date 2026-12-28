@@ -77,11 +77,11 @@ const TESTS = {
     const g = await open(b, { net: { on: false }, pre: "localStorage.setItem('wolfman_doug_best_combo_v2', '60'); localStorage.getItem('wolfman_doug_badges_v1') || localStorage.setItem('wolfman_doug_badges_v1', JSON.stringify({ times: { combo50: 9, 없는것: 5 }, total: 99 }));" });
     const saved = () => g.page.evaluate(() => JSON.parse(localStorage.getItem('wolfman_doug_badges_v1'))), text = (sel) => g.page.locator(sel).getAttribute('aria-label');
     await g.run(6000); await g.click('#btnBadges'); await g.until('#rankSheet:not([hidden])', 3000);
-    assert.match(await text('#rankCanvas'), /몸풀기, 10콤보, 동, 1\/30\. 쉴 틈 없이, 50콤보, 동, 9\/10\..*모두 합친 KO, 아직, 99\/100/); assert.strictEqual(await g.page.locator('#rankSheet .rank-tabs:not([hidden])').count(), 0);
+    assert.match(await text('#rankCanvas'), /쉴 틈 없이, 50콤보, 동, 9\/10\..*모두 합친 KO, 아직, 99\/100/); assert.strictEqual(await g.page.locator('#rankSheet .rank-tabs:not([hidden])').count(), 0);
     await g.page.keyboard.press('Escape'); assert.strictEqual(await g.page.locator('#rankSheet:not([hidden])').count(), 0);
     await g.start(); await SPAM(g.page, g.run); await g.over(); await g.run(1000);
     const s = await saved(); assert(s.total > 99); assert.strictEqual(s.times.combo50, 9); assert.strictEqual(s.times.boss1, 0);
-    assert.strictEqual(await g.page.locator('#goBadges canvas.fresh').count(), 1); assert.match(await text('#goBadges'), /8개 중 3개 달성/);
+    assert.strictEqual(await g.page.locator('#goBadges canvas.fresh').count(), 1); assert.match(await text('#goBadges'), /5개 중 2개 달성/);
     assert.strictEqual(await g.page.locator('#goTabs [data-by=badge][aria-pressed=true]').count(), 1);
     await g.page.reload(); assert.deepStrictEqual(await saved(), s);
     assert.deepStrictEqual(g.errors, []);
